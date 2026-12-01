@@ -16,7 +16,6 @@ import {
   Mail,
   Search,
   ExternalLink,
-  ChevronRight,
   LogOut,
   Save,
   Check,
@@ -66,8 +65,13 @@ type AdminTab =
   | 'articles'
   | 'events'
   | 'community'
-  | 'guide'
   | 'backup'
+  | 'guide'
+
+const inputCls =
+  'w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition-colors'
+
+const labelCls = 'block text-sm font-medium text-slate-800 mb-1.5'
 
 export default function AdminPage() {
   // Authentication State
@@ -109,7 +113,7 @@ export default function AdminPage() {
   const [popupDate, setPopupDate] = useState('Aug 2 (Sun) – Aug 4 (Tue), 2026')
   const [popupVenue, setPopupVenue] = useState('Happy Tree Cafe')
 
-  // 1. Check Initial Authentication and Load Data
+  // Load auth, orders, bank settings, and popup settings
   useEffect(() => {
     const storedUser = localStorage.getItem('reformed_user')
     if (storedUser) {
@@ -117,24 +121,21 @@ export default function AdminPage() {
         const user = JSON.parse(storedUser)
         if (user.role === 'admin') {
           setIsAuthenticated(true)
-          setAdminId(user.username || user.name || 'Publisher Admin')
+          setAdminId(user.username || user.name || 'Admin')
         }
       } catch (e) {
         console.error(e)
       }
     }
 
-    // Immediate local hydration
     setOrders(getStoredOrders())
     setBankConfig(getStoredBankConfig())
 
-    // Server store hydration
     fetchAdminStore().then(({ orders: syncedOrders, bankConfig: syncedBank }) => {
       setOrders(syncedOrders)
       setBankConfig(syncedBank)
     })
 
-    // Load popup config (default disabled)
     try {
       const storedPopup = localStorage.getItem('reformed_books_popup_config')
       if (storedPopup) {
@@ -152,7 +153,7 @@ export default function AdminPage() {
     }
   }, [])
 
-  // Handle Staff Login
+  // Handle Sign In
   const handleManualLogin = (e: React.FormEvent) => {
     e.preventDefault()
     if (!loginInputId.trim()) {
@@ -160,7 +161,7 @@ export default function AdminPage() {
       return
     }
     if (!loginInputPassword.trim()) {
-      setLoginError('Please enter your administrator PIN or password.')
+      setLoginError('Please enter your password.')
       return
     }
     const adminUser = {
@@ -174,7 +175,7 @@ export default function AdminPage() {
     setLoginError('')
   }
 
-  // Handle Log Out
+  // Handle Sign Out
   const handleLogout = () => {
     localStorage.removeItem('reformed_user')
     setIsAuthenticated(false)
@@ -187,7 +188,7 @@ export default function AdminPage() {
   const triggerSuccess = (msg: string) => {
     setSaveErrorMessage('')
     setActionSuccessMessage(msg)
-    setTimeout(() => setActionSuccessMessage(''), 4200)
+    setTimeout(() => setActionSuccessMessage(''), 4000)
   }
 
   // Save SiteContent wrapper for all CMS tabs
@@ -199,10 +200,10 @@ export default function AdminPage() {
       if (result.savedToServer) {
         triggerSuccess(successMsg)
       } else {
-        triggerSuccess(`${successMsg} (Saved locally on this browser)`)
+        triggerSuccess(`${successMsg} (Saved in this browser)`)
       }
     } catch {
-      setSaveErrorMessage('Unable to save website changes right now. Please try again.')
+      setSaveErrorMessage('Unable to save changes right now. Please try again.')
     } finally {
       setIsSavingContent(false)
     }
@@ -211,10 +212,10 @@ export default function AdminPage() {
   // Order Actions
   const handleVerifyPayment = (orderId: string) => {
     const updated = updateOrderStatus(orderId, 'PAYMENT_CONFIRMED', {
-      adminNotes: `Payment verified by ${adminId || 'Publisher Admin'} on ${new Date().toLocaleDateString()}.`
+      adminNotes: `Payment verified by ${adminId || 'Admin'} on ${new Date().toLocaleDateString()}.`
     })
     setOrders(updated)
-    triggerSuccess(`Order ${orderId} payment verified! Ready for fulfillment.`)
+    triggerSuccess(`Order ${orderId} payment verified.`)
   }
 
   const handleOpenTrackingModal = (order: OrderRecord) => {
@@ -230,7 +231,7 @@ export default function AdminPage() {
     })
     setOrders(updated)
     setTrackingModalOrder(null)
-    triggerSuccess(`Order ${trackingModalOrder.id} marked as Shipped with tracking ${inputTrackingNumber}!`)
+    triggerSuccess(`Order ${trackingModalOrder.id} marked as shipped.`)
   }
 
   const handleFulfillEbook = (order: OrderRecord) => {
@@ -239,7 +240,7 @@ export default function AdminPage() {
     })
     setOrders(updated)
     setEmailModalOrder(null)
-    triggerSuccess(`E-Book link for order ${order.id} delivered to ${order.buyerEmail}!`)
+    triggerSuccess(`E-Book link sent for order ${order.id}.`)
   }
 
   // Save Bank Details
@@ -248,7 +249,7 @@ export default function AdminPage() {
     saveBankConfig(bankConfig)
     setBankSavedMessage(true)
     setTimeout(() => setBankSavedMessage(false), 3500)
-    triggerSuccess('Bank QR and digital wallet details updated live on Checkout!')
+    triggerSuccess('Payment & QR settings updated.')
   }
 
   const handleQrFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -294,14 +295,10 @@ export default function AdminPage() {
     }
     localStorage.setItem('reformed_books_popup_config', JSON.stringify(newConfig))
     window.dispatchEvent(new CustomEvent('reformed_books_popup_config_changed', { detail: newConfig }))
-    triggerSuccess(
-      popupActive
-        ? 'Homepage Visitor Popup saved and turned ON for visitors!'
-        : 'Homepage Visitor Popup settings saved (currently OFF).'
-    )
+    triggerSuccess(popupActive ? 'Homepage popup saved and turned ON.' : 'Homepage popup saved (currently OFF).')
   }
 
-  // Filtered Orders Calculation
+  // Filtered Orders
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
       order.id.toLowerCase().includes(orderSearch.toLowerCase()) ||
@@ -324,7 +321,6 @@ export default function AdminPage() {
     return matchesSearch && matchesStatus && matchesFormat
   })
 
-  // Urgent counts
   const pendingCount = orders.filter((o) => o.status === 'PENDING_VERIFICATION').length
   const readyToShipCount = orders.filter((o) => o.status === 'PAYMENT_CONFIRMED' && o.format === 'paperback').length
   const readyEbookCount = orders.filter((o) => o.status === 'PAYMENT_CONFIRMED' && o.format === 'ebook').length
@@ -343,161 +339,151 @@ export default function AdminPage() {
     }[]
   }[] = [
     {
-      groupLabel: 'Store Operations',
+      groupLabel: 'Orders & Payments',
       items: [
         {
           id: 'orders',
-          label: 'Orders & Fulfillment',
+          label: 'Orders',
           hint: 'Verify QR & ship books',
-          icon: <Package className="w-4 h-4 text-amber-500" />,
+          icon: <Package className="w-4 h-4" />,
           badge: pendingCount > 0 ? pendingCount : undefined
         },
         {
           id: 'bank',
-          label: 'Bank QR & Wallets',
-          hint: 'Sanima QR, eSewa, Khalti',
-          icon: <Building2 className="w-4 h-4 text-emerald-500" />
+          label: 'Bank & QR',
+          hint: 'Account, QR, eSewa/Khalti',
+          icon: <Building2 className="w-4 h-4" />
         }
       ]
     },
     {
-      groupLabel: 'Website Content',
+      groupLabel: 'Website Sections',
       items: [
         {
           id: 'featured-books',
-          label: 'Featured Books (3D)',
-          hint: 'Top 3D showcase slider',
-          icon: <Sparkles className="w-4 h-4 text-amber-400" />
+          label: 'Top 3D Books',
+          hint: 'Top homepage slider',
+          icon: <Sparkles className="w-4 h-4" />
         },
         {
           id: 'monthly',
-          label: 'Featured This Month',
-          hint: 'Monthly picks & ribbons',
-          icon: <Layers className="w-4 h-4 text-sky-400" />
+          label: 'Monthly Picks & Banners',
+          hint: 'Cards, top bar & 4 highlights',
+          icon: <Layers className="w-4 h-4" />
         },
         {
           id: 'library',
-          label: 'Explore Our Library',
-          hint: `All ${content.books.length} catalog books`,
-          icon: <BookOpen className="w-4 h-4 text-indigo-400" />
+          label: 'Book Catalog',
+          hint: `${content.books.length} books & NPR prices`,
+          icon: <BookOpen className="w-4 h-4" />
         },
         {
           id: 'articles',
-          label: 'Articles & Essays',
+          label: 'Articles',
           hint: `${content.articles.length} published essays`,
-          icon: <FileText className="w-4 h-4 text-teal-500" />
+          icon: <FileText className="w-4 h-4" />
         },
         {
           id: 'events',
-          label: 'Events & Popups',
-          hint: 'Events page & popup bar',
-          icon: <BellRing className="w-4 h-4 text-rose-400" />,
+          label: 'Events & Popup',
+          hint: 'Events & notice bar',
+          icon: <BellRing className="w-4 h-4" />,
           dotActive: popupActive
         },
         {
           id: 'community',
-          label: 'Community & About',
-          hint: 'Reviews & publisher story',
-          icon: <Quote className="w-4 h-4 text-violet-400" />
+          label: 'Reviews & About',
+          hint: 'Reader quotes & story',
+          icon: <Quote className="w-4 h-4" />
         }
       ]
     },
     {
-      groupLabel: 'Help & Safety',
+      groupLabel: 'Backup & Help',
       items: [
-        {
-          id: 'guide',
-          label: 'Staff Quick Guide',
-          hint: 'Simple 5-step handbook',
-          icon: <HelpCircle className="w-4 h-4 text-purple-400" />
-        },
         {
           id: 'backup',
           label: 'Backup & Reset',
-          hint: 'Download or restore JSON',
-          icon: <Download className="w-4 h-4 text-slate-400" />
+          hint: 'Save or restore data',
+          icon: <Download className="w-4 h-4" />
+        },
+        {
+          id: 'guide',
+          label: 'Quick Help',
+          hint: 'How everything works',
+          icon: <HelpCircle className="w-4 h-4" />
         }
       ]
     }
   ]
 
   // ==========================================
-  // VIEW: LOGIN SCREEN (IF NOT AUTHENTICATED)
+  // VIEW: CLEAN LOGIN SCREEN
   // ==========================================
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-slate-900 flex flex-col justify-center items-center p-4 sm:p-6 text-foreground">
+      <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4 sm:p-6 font-sans text-slate-900">
         <motion.div
-          initial={{ opacity: 0, y: 15 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="max-w-md w-full bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
+          className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 space-y-6"
         >
-          <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-8 text-white text-center border-b border-amber-500/20">
-            <div className="w-16 h-16 rounded-2xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-center mx-auto mb-4 text-amber-300 shadow-inner">
-              <ShieldCheck className="w-8 h-8" />
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center mx-auto mb-3">
+              <ShieldCheck className="w-6 h-6" />
             </div>
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 block mb-1">
-              Publisher Studio Portal
-            </span>
-            <h1 className="font-serif text-2xl font-bold text-white">Reformed Books House</h1>
-            <p className="text-xs text-slate-300 mt-2 font-serif leading-relaxed">
-              Sign in to manage reader orders, bank QR payments, featured books, library catalog, and articles—all in one place.
+            <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">Admin Login</h1>
+            <p className="text-sm text-slate-600">
+              Sign in to manage orders, bank QR details, books, and articles for Reformed Books House.
             </p>
           </div>
 
-          <div className="p-6 sm:p-8 space-y-6">
-            {loginError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
-                <span>{loginError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleManualLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-serif font-semibold text-slate-700 mb-1.5">
-                  Administrator ID
-                </label>
-                <input
-                  type="text"
-                  autoComplete="username"
-                  placeholder="Enter your administrator ID"
-                  value={loginInputId}
-                  onChange={(e) => setLoginInputId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition-all font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-serif font-semibold text-slate-700 mb-1.5">
-                  Admin PIN or Password
-                </label>
-                <input
-                  type="password"
-                  placeholder="••••••••"
-                  value={loginInputPassword}
-                  onChange={(e) => setLoginInputPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition-all"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-serif font-bold text-xs rounded-xl shadow transition-all flex items-center justify-center gap-2"
-              >
-                <span>Enter Publisher Studio</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </form>
-
-            <div className="pt-2 text-center border-t border-slate-100">
-              <Link
-                href="/"
-                className="text-xs text-slate-500 hover:text-slate-900 transition-colors font-serif underline inline-flex items-center gap-1"
-              >
-                <span>Return to Public Bookstore</span>
-              </Link>
+          {loginError && (
+            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-sm flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+              <span>{loginError}</span>
             </div>
+          )}
+
+          <form onSubmit={handleManualLogin} className="space-y-4">
+            <div>
+              <label className={labelCls}>Administrator ID</label>
+              <input
+                type="text"
+                autoComplete="username"
+                placeholder="Enter your administrator ID"
+                value={loginInputId}
+                onChange={(e) => setLoginInputId(e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Password</label>
+              <input
+                type="password"
+                placeholder="••••••••"
+                value={loginInputPassword}
+                onChange={(e) => setLoginInputPassword(e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm rounded-lg transition-colors"
+            >
+              Sign In
+            </button>
+          </form>
+
+          <div className="pt-4 text-center border-t border-slate-100">
+            <Link
+              href="/"
+              className="text-sm text-slate-600 hover:text-slate-900 transition-colors underline"
+            >
+              Back to Bookstore
+            </Link>
           </div>
         </motion.div>
       </div>
@@ -505,200 +491,98 @@ export default function AdminPage() {
   }
 
   // ==========================================
-  // VIEW: AUTHENTICATED ADMIN STUDIO
+  // VIEW: CLEAN ADMIN WORKSPACE
   // ==========================================
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col font-sans">
-      {/* Top Sticky Studio Header */}
-      <header className="bg-slate-950 text-white border-b border-amber-500/20 sticky top-0 z-40 shadow-md">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
-          {/* Brand & Studio Badge */}
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
+      {/* Clean White Sticky Header */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <Link href="/admin" className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
+            <Link href="/admin" className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-serif font-bold text-white text-sm sm:text-base tracking-wide truncate">
-                    Reformed Books House
-                  </span>
-                  <span className="text-[10px] font-mono bg-amber-500/20 text-amber-300 font-extrabold px-2 py-0.5 rounded-full uppercase border border-amber-400/30 shrink-0">
-                    Publisher Studio
-                  </span>
+                <div className="flex items-center gap-2 text-base font-semibold text-slate-900 truncate">
+                  <span>Reformed Books House</span>
+                  <span className="text-slate-300 font-normal" aria-hidden="true">·</span>
+                  <span className="text-slate-600 font-medium">Admin</span>
                 </div>
-                <div className="text-[11px] text-slate-400 hidden sm:flex items-center gap-2">
-                  <span>All-in-One Bookstore &amp; Website Manager</span>
-                  {isContentLoaded && content.updatedAt && (
-                    <span className="text-slate-500 font-mono">
-                      • Last published {new Date(content.updatedAt).toLocaleDateString()}
-                    </span>
-                  )}
-                </div>
+                {isContentLoaded && content.updatedAt && (
+                  <p className="text-xs text-slate-500 hidden sm:block">
+                    Last saved {new Date(content.updatedAt).toLocaleDateString()}
+                  </p>
+                )}
               </div>
             </Link>
           </div>
 
-          {/* Right Header Actions */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <Link
               href="/"
               target="_blank"
-              className="text-xs text-slate-200 hover:text-white bg-slate-800 hover:bg-slate-700 px-3.5 py-2 rounded-xl border border-slate-700 transition-all flex items-center gap-1.5 font-serif font-semibold"
+              className="text-sm text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 px-3.5 py-2 rounded-lg border border-slate-300 transition-colors inline-flex items-center gap-2 font-medium"
             >
-              <Globe className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden md:inline">View Live Website</span>
-              <span className="md:hidden">Live Site</span>
-              <ExternalLink className="w-3 h-3 text-slate-400" />
+              <Globe className="w-4 h-4 text-slate-500" />
+              <span className="hidden sm:inline">View Website</span>
+              <span className="sm:hidden">Site</span>
+              <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
             </Link>
 
-            <div className="hidden xl:flex items-center gap-2 border-l border-slate-800 pl-3 text-xs text-slate-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span className="font-mono text-[11px] text-white">{adminId}</span>
-            </div>
+            {adminId && (
+              <span className="hidden lg:inline text-sm text-slate-500 px-2 border-l border-slate-200">
+                {adminId}
+              </span>
+            )}
 
             <button
               type="button"
               onClick={handleLogout}
-              className="text-xs text-rose-300 hover:text-white hover:bg-rose-950/60 px-3 py-2 rounded-xl border border-rose-900/60 transition-all flex items-center gap-1.5"
+              className="text-sm text-slate-700 hover:text-rose-700 hover:bg-rose-50 px-3 py-2 rounded-lg border border-slate-300 hover:border-rose-200 transition-colors inline-flex items-center gap-1.5 font-medium"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-4 h-4" />
               <span className="hidden sm:inline">Sign Out</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Floating Success Toast */}
+      {/* Success Toast */}
       <AnimatePresence>
         {actionSuccessMessage && (
           <motion.div
-            initial={{ opacity: 0, y: -20 }}
+            initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-emerald-900 text-emerald-50 border border-emerald-500 px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2 text-xs font-serif font-medium max-w-[92vw] text-center"
+            exit={{ opacity: 0, y: -16 }}
+            className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium max-w-[92vw]"
           >
-            <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{actionSuccessMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Main Content Container */}
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1 space-y-6">
-        {/* Welcome Hero & 4 Daily Action Stat Cards */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-5 sm:p-7 text-white shadow-lg border border-amber-500/20">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <span className="text-[10px] font-mono uppercase tracking-widest text-amber-300 font-bold block mb-1">
-                Daily Publisher Overview
-              </span>
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-white">
-                Calm, Stress-Free Website &amp; Order Management
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300 font-serif max-w-2xl mt-1 leading-relaxed">
-                Pick any section from the menu to update your books, monthly highlights, articles, or verify QR payments. The public website keeps its exact visual design automatically.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveTab('guide')}
-                className="px-3.5 py-2 bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl text-xs font-serif font-semibold flex items-center gap-1.5 transition-colors"
-              >
-                <HelpCircle className="w-4 h-4 text-amber-300" />
-                <span>How It Works</span>
-              </button>
-            </div>
-          </div>
-
-          {/* 4 Quick Stat Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-5">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('orders')
-                setStatusFilter('PENDING')
-                setFormatFilter('ALL')
-              }}
-              className="text-left bg-white/10 hover:bg-white/15 border border-amber-400/30 rounded-2xl p-4 transition-all backdrop-blur-sm"
-            >
-              <div className="flex items-center justify-between text-amber-300 mb-1">
-                <span className="text-xs font-serif font-semibold">Needs Verification</span>
-                <Clock className="w-4 h-4" />
-              </div>
-              <div className="text-2xl sm:text-3xl font-bold font-mono text-white">{pendingCount}</div>
-              <div className="text-[11px] text-amber-200/80 mt-0.5">Awaiting Bank QR check</div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('orders')
-                setStatusFilter('CONFIRMED')
-                setFormatFilter('paperback')
-              }}
-              className="text-left bg-white/10 hover:bg-white/15 border border-sky-400/30 rounded-2xl p-4 transition-all backdrop-blur-sm"
-            >
-              <div className="flex items-center justify-between text-sky-300 mb-1">
-                <span className="text-xs font-serif font-semibold">Ready to Ship</span>
-                <Truck className="w-4 h-4" />
-              </div>
-              <div className="text-2xl sm:text-3xl font-bold font-mono text-white">{readyToShipCount}</div>
-              <div className="text-[11px] text-sky-200/80 mt-0.5">Paperbacks ready for courier</div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('orders')
-                setStatusFilter('CONFIRMED')
-                setFormatFilter('ebook')
-              }}
-              className="text-left bg-white/10 hover:bg-white/15 border border-emerald-400/30 rounded-2xl p-4 transition-all backdrop-blur-sm"
-            >
-              <div className="flex items-center justify-between text-emerald-300 mb-1">
-                <span className="text-xs font-serif font-semibold">E-Books to Deliver</span>
-                <Mail className="w-4 h-4" />
-              </div>
-              <div className="text-2xl sm:text-3xl font-bold font-mono text-white">{readyEbookCount}</div>
-              <div className="text-[11px] text-emerald-200/80 mt-0.5">Send digital download link</div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('orders')
-                setStatusFilter('FULFILLED')
-                setFormatFilter('ALL')
-              }}
-              className="text-left bg-white/10 hover:bg-white/15 border border-purple-400/30 rounded-2xl p-4 transition-all backdrop-blur-sm"
-            >
-              <div className="flex items-center justify-between text-purple-300 mb-1">
-                <span className="text-xs font-serif font-semibold">Total Completed</span>
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-              <div className="text-2xl sm:text-3xl font-bold font-mono text-white">{fulfilledCount}</div>
-              <div className="text-[11px] text-purple-200/80 mt-0.5">Successfully fulfilled</div>
-            </button>
-          </div>
-        </div>
-
-        {/* Save Error Banner if any */}
+      {/* Main Container */}
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1 space-y-5">
         {saveErrorMessage && (
-          <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-900 text-xs flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 text-sm flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
               <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
               <span>{saveErrorMessage}</span>
             </div>
-            <button type="button" onClick={() => setSaveErrorMessage('')} className="text-rose-700 hover:text-rose-900">
+            <button
+              type="button"
+              onClick={() => setSaveErrorMessage('')}
+              className="text-rose-700 hover:text-rose-900 p-1"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        {/* Mobile / Tablet Quick Horizontal Section Bar */}
-        <div className="lg:hidden flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+        {/* Mobile / Tablet Quick Horizontal Section Tabs */}
+        <div className="lg:hidden flex items-center gap-2 overflow-x-auto pb-2">
           {navGroups.flatMap((group) =>
             group.items.map((item) => {
               const active = activeTab === item.id
@@ -707,16 +591,16 @@ export default function AdminPage() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`px-3.5 py-2 rounded-xl font-serif text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
+                  className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-2 shrink-0 ${
                     active
-                      ? 'bg-slate-900 text-white shadow-md'
+                      ? 'bg-slate-900 text-white'
                       : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
                   }`}
                 >
                   {item.icon}
                   <span>{item.label}</span>
                   {item.badge !== undefined && (
-                    <span className="bg-amber-500 text-slate-950 font-mono text-[10px] font-black px-1.5 rounded-full">
+                    <span className="bg-amber-400 text-slate-950 text-xs font-semibold px-1.5 py-0.5 rounded-md">
                       {item.badge}
                     </span>
                   )}
@@ -726,13 +610,13 @@ export default function AdminPage() {
           )}
         </div>
 
-        {/* Desktop 2-Column Studio Layout: Calm Left Sidebar + Focused Workspace */}
+        {/* Desktop 2-Column Layout: Simple Sidebar + Workspace */}
         <div className="flex flex-col lg:flex-row gap-6 items-start">
-          {/* Sticky Left Sidebar (Desktop) */}
-          <aside className="hidden lg:block w-72 shrink-0 sticky top-24 space-y-5 bg-white rounded-3xl border border-slate-200 shadow-sm p-4">
+          {/* Left Navigation Rail */}
+          <aside className="hidden lg:block w-72 shrink-0 sticky top-24 space-y-5 bg-white rounded-xl border border-slate-200 p-4">
             {navGroups.map((group) => (
-              <div key={group.groupLabel} className="space-y-1.5">
-                <div className="px-3 pt-1 text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400">
+              <div key={group.groupLabel} className="space-y-1">
+                <div className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
                   {group.groupLabel}
                 </div>
                 <div className="space-y-1">
@@ -743,32 +627,34 @@ export default function AdminPage() {
                         key={item.id}
                         type="button"
                         onClick={() => setActiveTab(item.id)}
-                        className={`w-full text-left px-3.5 py-2.5 rounded-2xl transition-all flex items-center gap-3 ${
+                        className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors flex items-center gap-3 ${
                           active
-                            ? 'bg-slate-900 text-white shadow-sm'
+                            ? 'bg-slate-900 text-white'
                             : 'text-slate-700 hover:bg-slate-100'
                         }`}
                       >
-                        <div className="shrink-0">{item.icon}</div>
+                        <div className={`shrink-0 ${active ? 'text-white' : 'text-slate-500'}`}>
+                          {item.icon}
+                        </div>
                         <div className="flex-1 min-w-0">
-                          <div className="font-serif text-xs font-bold truncate">{item.label}</div>
+                          <div className="text-sm font-medium truncate">{item.label}</div>
                           <div
-                            className={`text-[10px] truncate ${
-                              active ? 'text-slate-300' : 'text-slate-400'
+                            className={`text-xs truncate ${
+                              active ? 'text-slate-300' : 'text-slate-500'
                             }`}
                           >
                             {item.hint}
                           </div>
                         </div>
                         {item.badge !== undefined && (
-                          <span className="bg-amber-500 text-slate-950 font-mono text-[10px] font-black px-2 py-0.5 rounded-full shrink-0">
+                          <span className="bg-amber-400 text-slate-950 text-xs font-semibold px-2 py-0.5 rounded-md shrink-0">
                             {item.badge}
                           </span>
                         )}
                         {item.dotActive !== undefined && (
                           <span
                             className={`w-2 h-2 rounded-full shrink-0 ${
-                              item.dotActive ? 'bg-emerald-400' : 'bg-slate-300'
+                              item.dotActive ? 'bg-emerald-500' : 'bg-slate-300'
                             }`}
                           />
                         )}
@@ -786,32 +672,130 @@ export default function AdminPage() {
             {/* TAB 1: ORDERS & FULFILLMENT                               */}
             {/* ========================================================= */}
             {activeTab === 'orders' && (
-              <div className="space-y-6">
-                <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+              <div className="space-y-5">
+                {/* Page Header */}
+                <div className="bg-white p-6 rounded-xl border border-slate-200">
+                  <h2 className="text-xl font-semibold text-slate-900">Orders &amp; Fulfillment</h2>
+                  <p className="text-sm text-slate-600 mt-1">
+                    Follow the 3 simple steps below: first check the bank deposit, then either ship the paperback or send the e-book link.
+                  </p>
+
+                  {/* 4 Clean Workflow Tiles */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter('PENDING')
+                        setFormatFilter('ALL')
+                      }}
+                      className={`text-left p-4 rounded-xl border transition-colors ${
+                        statusFilter === 'PENDING'
+                          ? 'bg-amber-50 border-amber-400'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100/70'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-slate-600 mb-1">
+                        <span className="text-xs font-semibold uppercase tracking-wide">
+                          1. Check Payment
+                        </span>
+                        <Clock className="w-4 h-4 text-amber-600" />
+                      </div>
+                      <div className="text-2xl font-semibold text-slate-900">{pendingCount}</div>
+                      <div className="text-xs text-slate-500 mt-0.5">Verify QR / wallet deposit</div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter('CONFIRMED')
+                        setFormatFilter('paperback')
+                      }}
+                      className={`text-left p-4 rounded-xl border transition-colors ${
+                        statusFilter === 'CONFIRMED' && formatFilter === 'paperback'
+                          ? 'bg-sky-50 border-sky-400'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100/70'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-slate-600 mb-1">
+                        <span className="text-xs font-semibold uppercase tracking-wide">
+                          2. Ship Paperback
+                        </span>
+                        <Truck className="w-4 h-4 text-sky-600" />
+                      </div>
+                      <div className="text-2xl font-semibold text-slate-900">{readyToShipCount}</div>
+                      <div className="text-xs text-slate-500 mt-0.5">Add courier tracking</div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter('CONFIRMED')
+                        setFormatFilter('ebook')
+                      }}
+                      className={`text-left p-4 rounded-xl border transition-colors ${
+                        statusFilter === 'CONFIRMED' && formatFilter === 'ebook'
+                          ? 'bg-indigo-50 border-indigo-400'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100/70'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-slate-600 mb-1">
+                        <span className="text-xs font-semibold uppercase tracking-wide">
+                          3. Send E-Book
+                        </span>
+                        <Mail className="w-4 h-4 text-indigo-600" />
+                      </div>
+                      <div className="text-2xl font-semibold text-slate-900">{readyEbookCount}</div>
+                      <div className="text-xs text-slate-500 mt-0.5">Send download link</div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter('FULFILLED')
+                        setFormatFilter('ALL')
+                      }}
+                      className={`text-left p-4 rounded-xl border transition-colors ${
+                        statusFilter === 'FULFILLED'
+                          ? 'bg-emerald-50 border-emerald-400'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100/70'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-slate-600 mb-1">
+                        <span className="text-xs font-semibold uppercase tracking-wide">
+                          Completed
+                        </span>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      </div>
+                      <div className="text-2xl font-semibold text-slate-900">{fulfilledCount}</div>
+                      <div className="text-xs text-slate-500 mt-0.5">Finished orders</div>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Search & Segmented Filter Bar */}
+                <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                   <div className="relative flex-1">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                     <input
                       type="text"
-                      placeholder="Search by Order ID (RBH-...), customer name, email, or book title..."
+                      placeholder="Search by Order ID, customer name, email, or book title..."
                       value={orderSearch}
                       onChange={(e) => setOrderSearch(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white"
+                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:bg-white"
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="text-slate-500 font-serif mr-1 text-[11px]">Status:</span>
-
+                  <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-lg">
                     <button
                       type="button"
                       onClick={() => {
                         setStatusFilter('ALL')
                         setFormatFilter('ALL')
                       }}
-                      className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
+                      className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                         statusFilter === 'ALL'
-                          ? 'bg-slate-900 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          ? 'bg-white text-slate-900 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       All ({orders.length})
@@ -819,54 +803,62 @@ export default function AdminPage() {
 
                     <button
                       type="button"
-                      onClick={() => setStatusFilter('PENDING')}
-                      className={`px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 ${
+                      onClick={() => {
+                        setStatusFilter('PENDING')
+                        setFormatFilter('ALL')
+                      }}
+                      className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                         statusFilter === 'PENDING'
-                          ? 'bg-amber-600 text-white'
-                          : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
+                          ? 'bg-white text-slate-900 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>Pending Payment ({pendingCount})</span>
+                      Pending ({pendingCount})
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => setStatusFilter('CONFIRMED')}
-                      className={`px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 ${
+                      onClick={() => {
+                        setStatusFilter('CONFIRMED')
+                        setFormatFilter('ALL')
+                      }}
+                      className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                         statusFilter === 'CONFIRMED'
-                          ? 'bg-sky-600 text-white'
-                          : 'bg-sky-50 text-sky-800 hover:bg-sky-100 border border-sky-200'
+                          ? 'bg-white text-slate-900 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Ready to Fulfill ({readyToShipCount + readyEbookCount})</span>
+                      Ready ({readyToShipCount + readyEbookCount})
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => setStatusFilter('FULFILLED')}
-                      className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
+                      onClick={() => {
+                        setStatusFilter('FULFILLED')
+                        setFormatFilter('ALL')
+                      }}
+                      className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                         statusFilter === 'FULFILLED'
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
+                          ? 'bg-white text-slate-900 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      Fulfilled ({fulfilledCount})
+                      Completed ({fulfilledCount})
                     </button>
                   </div>
                 </div>
 
+                {/* Orders List */}
                 {filteredOrders.length === 0 ? (
-                  <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-sm space-y-3">
-                    <Package className="w-12 h-12 text-slate-300 mx-auto" />
-                    <h3 className="font-serif text-lg font-bold text-slate-800">
-                      {orders.length === 0 ? 'No customer orders yet' : 'No orders match your filter criteria'}
+                  <div className="bg-white rounded-xl p-12 text-center border border-slate-200 space-y-3">
+                    <Package className="w-10 h-10 text-slate-300 mx-auto" />
+                    <h3 className="text-lg font-semibold text-slate-900">
+                      {orders.length === 0 ? 'No customer orders yet' : 'No matching orders found'}
                     </h3>
-                    <p className="text-xs text-slate-500 max-w-sm mx-auto font-serif">
+                    <p className="text-sm text-slate-500 max-w-md mx-auto">
                       {orders.length === 0
-                        ? 'Real customer orders placed through the bookstore checkout will appear here automatically.'
-                        : 'Try clearing your search query or switching filters to view all orders.'}
+                        ? 'When a reader places an order on the website, it will show up here for payment check and delivery.'
+                        : 'Try clearing your search or choosing "All" above.'}
                     </p>
                     {orders.length > 0 && (
                       <button
@@ -876,9 +868,9 @@ export default function AdminPage() {
                           setStatusFilter('ALL')
                           setFormatFilter('ALL')
                         }}
-                        className="px-4 py-2 bg-slate-900 text-white text-xs rounded-xl font-serif hover:bg-slate-800"
+                        className="px-4 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800"
                       >
-                        Reset Filters
+                        Show All Orders
                       </button>
                     )}
                   </div>
@@ -892,124 +884,110 @@ export default function AdminPage() {
                       return (
                         <div
                           key={order.id}
-                          className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 hover:shadow-md transition-shadow flex flex-col xl:flex-row xl:items-center justify-between gap-6"
+                          className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-6"
                         >
                           <div className="space-y-3 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono text-xs font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
-                                {order.id}
-                              </span>
-
-                              <span className="text-[11px] text-slate-500 font-serif">
+                            {/* Clean Inline Metadata Row */}
+                            <div className="flex flex-wrap items-center gap-2 text-sm">
+                              <span className="font-mono font-semibold text-slate-900">{order.id}</span>
+                              <span className="text-slate-300" aria-hidden="true">·</span>
+                              <span className="text-slate-500">
                                 {new Date(order.createdAt).toLocaleDateString()} at{' '}
                                 {new Date(order.createdAt).toLocaleTimeString([], {
                                   hour: '2-digit',
                                   minute: '2-digit'
                                 })}
                               </span>
-
-                              {isPending && (
-                                <span className="text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-0.5 rounded-full flex items-center gap-1 font-mono">
-                                  <Clock className="w-3 h-3 text-amber-600" />
-                                  Awaiting Bank Check
-                                </span>
-                              )}
-                              {isConfirmed && (
-                                <span className="text-[10px] font-bold uppercase tracking-wider bg-sky-100 text-sky-900 border border-sky-300 px-2.5 py-0.5 rounded-full flex items-center gap-1 font-mono">
-                                  <CheckCircle2 className="w-3 h-3 text-sky-600" />
-                                  Payment Confirmed
-                                </span>
-                              )}
-                              {isFulfilled && (
-                                <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-300 px-2.5 py-0.5 rounded-full flex items-center gap-1 font-mono">
-                                  <Check className="w-3 h-3 text-emerald-600" />
-                                  Completed
-                                </span>
-                              )}
-
-                              <span
-                                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded font-mono ${
-                                  order.format === 'paperback'
-                                    ? 'bg-amber-100/70 text-amber-950 border border-amber-300'
-                                    : 'bg-indigo-100 text-indigo-900 border border-indigo-200'
-                                }`}
-                              >
+                              <span className="text-slate-300" aria-hidden="true">·</span>
+                              <span className="font-medium text-slate-700">
                                 {order.format === 'paperback' ? 'Paperback' : 'E-Book'}
                               </span>
+                              <span className="text-slate-300" aria-hidden="true">·</span>
+                              {isPending && (
+                                <span className="font-semibold text-amber-700">Awaiting Payment Check</span>
+                              )}
+                              {isConfirmed && (
+                                <span className="font-semibold text-sky-700">Payment Verified</span>
+                              )}
+                              {isFulfilled && (
+                                <span className="font-semibold text-emerald-700">Completed</span>
+                              )}
                             </div>
 
                             <div>
-                              <h4 className="font-serif text-base font-bold text-slate-900">
+                              <h4 className="text-base font-semibold text-slate-900">
                                 {order.bookTitle}{' '}
-                                <span className="text-xs text-slate-500 font-normal">by {order.bookAuthor}</span>
+                                <span className="text-sm text-slate-500 font-normal">by {order.bookAuthor}</span>
                               </h4>
-                              <div className="text-xs text-slate-600 mt-0.5">
-                                Quantity: <strong>{order.quantity}</strong> • Total Price:{' '}
-                                <strong className="text-slate-900 font-mono">{formatNPR(order.totalAmount)}</strong>
+                              <div className="text-sm text-slate-600 mt-0.5">
+                                Qty {order.quantity} · Total:{' '}
+                                <strong className="text-slate-900">{formatNPR(order.totalAmount)}</strong>
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-slate-50 p-4 rounded-lg border border-slate-200/80">
                               <div>
-                                <span className="text-[10px] uppercase font-bold text-slate-400 block">Customer</span>
-                                <div className="font-semibold text-slate-800">{order.buyerName}</div>
-                                <div className="text-slate-500 font-mono text-[11px]">{order.buyerEmail}</div>
-                                {order.buyerPhone && (
-                                  <div className="text-slate-500 font-mono text-[11px]">{order.buyerPhone}</div>
-                                )}
+                                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 block mb-1">
+                                  Customer
+                                </span>
+                                <div className="font-medium text-slate-900">{order.buyerName}</div>
+                                <div className="text-slate-600">{order.buyerEmail}</div>
+                                {order.buyerPhone && <div className="text-slate-600">{order.buyerPhone}</div>}
                               </div>
 
                               <div>
-                                <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                                  Payment Method
+                                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 block mb-1">
+                                  Payment Details
                                 </span>
-                                <div className="font-semibold text-slate-800 flex items-center gap-1.5">
+                                <div className="font-medium text-slate-900 flex items-center gap-1.5">
                                   {order.paymentMethod === 'qr' ? (
                                     <>
-                                      <QrCode className="w-3.5 h-3.5 text-amber-600" />
+                                      <QrCode className="w-4 h-4 text-slate-600" />
                                       <span>Bank QR (Fonepay)</span>
                                     </>
                                   ) : (
                                     <>
-                                      <Smartphone className="w-3.5 h-3.5 text-emerald-600" />
+                                      <Smartphone className="w-4 h-4 text-slate-600" />
                                       <span>eSewa / Khalti</span>
                                     </>
                                   )}
                                 </div>
-                                <div className="text-slate-600 text-[11px] mt-0.5">
-                                  Sender Name: <strong className="text-slate-900">{order.depositorName}</strong>
+                                <div className="text-slate-600 mt-0.5">
+                                  Sender: <strong className="text-slate-900">{order.depositorName}</strong>
                                 </div>
                               </div>
 
                               {order.shippingAddress && (
-                                <div className="sm:col-span-2 pt-1 border-t border-slate-200/60 mt-1">
-                                  <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                                    Shipping Delivery Address
+                                <div className="sm:col-span-2 pt-2 border-t border-slate-200">
+                                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 block mb-0.5">
+                                    Delivery Address
                                   </span>
-                                  <div className="text-slate-700 font-serif text-[11px]">{order.shippingAddress}</div>
+                                  <div className="text-slate-800">{order.shippingAddress}</div>
                                 </div>
                               )}
 
                               {order.trackingNumber && (
-                                <div className="sm:col-span-2 pt-1 border-t border-slate-200/60 mt-1 text-emerald-800">
-                                  <span className="text-[10px] uppercase font-bold text-emerald-600 block">
-                                    Courier Tracking #
+                                <div className="sm:col-span-2 pt-2 border-t border-slate-200">
+                                  <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700 block mb-0.5">
+                                    Courier Tracking
                                   </span>
-                                  <div className="font-mono text-xs font-bold">{order.trackingNumber}</div>
+                                  <div className="font-mono font-semibold text-emerald-900">
+                                    {order.trackingNumber}
+                                  </div>
                                 </div>
                               )}
                             </div>
                           </div>
 
-                          <div className="flex flex-col sm:flex-row xl:flex-col gap-2 shrink-0 justify-center border-t xl:border-t-0 xl:border-l border-slate-100 pt-3 xl:pt-0 xl:pl-6">
+                          <div className="flex flex-col sm:flex-row xl:flex-col gap-2.5 shrink-0 justify-center border-t xl:border-t-0 xl:border-l border-slate-200 pt-4 xl:pt-0 xl:pl-6">
                             {isPending && (
                               <button
                                 type="button"
                                 onClick={() => handleVerifyPayment(order.id)}
-                                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-serif font-bold text-xs rounded-xl shadow transition-all flex items-center justify-center gap-1.5"
+                                className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-lg transition-colors inline-flex items-center justify-center gap-2"
                               >
-                                <CheckCircle2 className="w-4 h-4 text-emerald-200" />
-                                <span>Confirm Payment Received</span>
+                                <CheckCircle2 className="w-4 h-4" />
+                                <span>Confirm Payment</span>
                               </button>
                             )}
 
@@ -1017,10 +995,10 @@ export default function AdminPage() {
                               <button
                                 type="button"
                                 onClick={() => handleOpenTrackingModal(order)}
-                                className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-serif font-bold text-xs rounded-xl shadow transition-all flex items-center justify-center gap-1.5"
+                                className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-medium text-sm rounded-lg transition-colors inline-flex items-center justify-center gap-2"
                               >
-                                <Truck className="w-4 h-4 text-sky-200" />
-                                <span>Mark Shipped &amp; Add Tracking</span>
+                                <Truck className="w-4 h-4" />
+                                <span>Mark Shipped</span>
                               </button>
                             )}
 
@@ -1028,20 +1006,20 @@ export default function AdminPage() {
                               <button
                                 type="button"
                                 onClick={() => setEmailModalOrder(order)}
-                                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-serif font-bold text-xs rounded-xl shadow transition-all flex items-center justify-center gap-1.5"
+                                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-lg transition-colors inline-flex items-center justify-center gap-2"
                               >
-                                <Mail className="w-4 h-4 text-indigo-200" />
-                                <span>Send E-Book Download Link</span>
+                                <Mail className="w-4 h-4" />
+                                <span>Send E-Book Link</span>
                               </button>
                             )}
 
                             <button
                               type="button"
                               onClick={() => setSelectedReceiptOrder(order)}
-                              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-serif font-medium text-xs rounded-xl border border-slate-200 transition-all flex items-center justify-center gap-1.5"
+                              className="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 font-medium text-sm rounded-lg border border-slate-300 transition-colors inline-flex items-center justify-center gap-2"
                             >
-                              <Receipt className="w-3.5 h-3.5 text-slate-600" />
-                              <span>View Official Receipt</span>
+                              <Receipt className="w-4 h-4 text-slate-500" />
+                              <span>View Receipt</span>
                             </button>
                           </div>
                         </div>
@@ -1056,101 +1034,84 @@ export default function AdminPage() {
             {/* TAB 2: BANK QR & PAYMENT GATEWAY SETUP                    */}
             {/* ========================================================= */}
             {activeTab === 'bank' && (
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
-                <div className="pb-5 border-b border-slate-100">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-amber-600 font-bold block mb-1">
-                    Checkout Payment Display
-                  </span>
-                  <h3 className="font-serif text-lg sm:text-xl font-bold text-slate-900">
-                    Publisher Bank Account, Fonepay QR &amp; Digital Wallets
-                  </h3>
-                  <p className="text-xs text-slate-500 font-serif mt-1">
-                    Every change saved here updates the customer Checkout Modal immediately. Upload your QR code image directly from your computer so it never disappears on code updates.
+              <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-6">
+                <div className="pb-4 border-b border-slate-200">
+                  <h2 className="text-xl font-semibold text-slate-900">
+                    Bank Account, Fonepay QR &amp; Digital Wallets
+                  </h2>
+                  <p className="text-sm text-slate-600 mt-1">
+                    Customers see these details during checkout. Upload your QR image file directly from your computer.
                   </p>
                 </div>
 
                 <form onSubmit={handleSaveBankConfig} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Left: Sanima Bank Info + QR Upload */}
+                  {/* Left: Bank Account */}
                   <div className="space-y-4">
-                    <div className="flex items-center gap-2 text-slate-900 font-serif font-bold text-sm border-b pb-2">
-                      <Building2 className="w-4 h-4 text-amber-600" />
-                      <span>Bank &amp; Fonepay QR Details</span>
-                    </div>
+                    <h3 className="text-base font-semibold text-slate-900 pb-2 border-b border-slate-100">
+                      Bank Account Details
+                    </h3>
 
                     <div>
-                      <label className="block text-xs font-serif font-semibold text-slate-700 mb-1">
-                        Official Bank Name
-                      </label>
+                      <label className={labelCls}>Bank Name</label>
                       <input
                         type="text"
                         value={bankConfig.bankName}
                         onChange={(e) => setBankConfig({ ...bankConfig, bankName: e.target.value })}
-                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                        className={inputCls}
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-serif font-semibold text-slate-700 mb-1">
-                        Bank Branch Name
-                      </label>
+                      <label className={labelCls}>Branch Name</label>
                       <input
                         type="text"
                         value={bankConfig.branchName}
                         onChange={(e) => setBankConfig({ ...bankConfig, branchName: e.target.value })}
-                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                        className={inputCls}
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-serif font-semibold text-slate-700 mb-1">
-                        Account Beneficiary Name (Account Holder)
-                      </label>
+                      <label className={labelCls}>Account Holder Name</label>
                       <input
                         type="text"
                         value={bankConfig.accountName}
                         onChange={(e) => setBankConfig({ ...bankConfig, accountName: e.target.value })}
-                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono"
+                        className={inputCls}
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-serif font-semibold text-slate-700 mb-1">
-                        Bank Account Number
-                      </label>
+                      <label className={labelCls}>Account Number</label>
                       <input
                         type="text"
                         value={bankConfig.accountNumber}
                         onChange={(e) => setBankConfig({ ...bankConfig, accountNumber: e.target.value })}
-                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono font-bold"
+                        className={`${inputCls} font-mono font-semibold`}
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-serif font-semibold text-slate-700 mb-1">
-                        Fonepay Merchant Terminal ID
-                      </label>
+                      <label className={labelCls}>Fonepay Merchant ID</label>
                       <input
                         type="text"
                         value={bankConfig.fonepayTerminalId}
                         onChange={(e) => setBankConfig({ ...bankConfig, fonepayTerminalId: e.target.value })}
-                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono"
+                        className={`${inputCls} font-mono`}
                       />
                     </div>
                   </div>
 
-                  {/* Right: QR Image Upload + Wallets + Contact */}
+                  {/* Right: QR Upload, Wallets & Contact */}
                   <div className="space-y-4">
-                    <div className="flex items-center gap-2 text-slate-900 font-serif font-bold text-sm border-b pb-2">
-                      <Smartphone className="w-4 h-4 text-emerald-600" />
-                      <span>QR Code Image &amp; Digital Wallets</span>
-                    </div>
+                    <h3 className="text-base font-semibold text-slate-900 pb-2 border-b border-slate-100">
+                      QR Image &amp; Digital Wallets
+                    </h3>
 
-                    <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-                      <label className="block text-xs font-serif font-bold text-slate-700">
-                        Bank / Fonepay QR Code Image
-                      </label>
+                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                      <label className={labelCls}>Fonepay / Bank QR Code Image</label>
                       <div className="flex items-start gap-4">
-                        <div className="w-24 h-24 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center p-1">
+                        <div className="w-24 h-24 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center p-1">
                           {bankConfig.qrImageUrl ? (
                             <img
                               src={bankConfig.qrImageUrl}
@@ -1161,88 +1122,80 @@ export default function AdminPage() {
                             <QrCode className="w-8 h-8 text-slate-300" />
                           )}
                         </div>
-                        <div className="flex-1 space-y-2">
+                        <div className="flex-1 space-y-2.5">
                           <input
                             type="text"
                             value={bankConfig.qrImageUrl}
                             onChange={(e) => setBankConfig({ ...bankConfig, qrImageUrl: e.target.value })}
-                            placeholder="/fonepay-qr.jpg or upload QR below"
-                            className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-mono"
+                            placeholder="/fonepay-qr.jpg or upload below"
+                            className={inputCls}
                           />
-                          <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-serif font-bold rounded-lg transition-colors">
-                            <Upload className="w-3.5 h-3.5 text-amber-300" />
-                            <span>{qrUploading ? 'Uploading QR...' : 'Upload QR Image File'}</span>
+                          <label className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-lg transition-colors">
+                            <Upload className="w-4 h-4" />
+                            <span>{qrUploading ? 'Uploading...' : 'Upload QR Image'}</span>
                             <input type="file" accept="image/*" onChange={handleQrFileUpload} className="hidden" />
                           </label>
-                          {qrUploadError && <p className="text-[11px] text-rose-600">{qrUploadError}</p>}
+                          {qrUploadError && <p className="text-xs text-rose-600">{qrUploadError}</p>}
                         </div>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-serif font-semibold text-slate-700 mb-1">
-                          eSewa Registered Mobile Number
-                        </label>
+                        <label className={labelCls}>eSewa Number</label>
                         <input
                           type="text"
                           value={bankConfig.esewaNumber}
                           onChange={(e) => setBankConfig({ ...bankConfig, esewaNumber: e.target.value })}
-                          className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono"
+                          className={`${inputCls} font-mono`}
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-serif font-semibold text-slate-700 mb-1">
-                          Khalti Registered Mobile Number
-                        </label>
+                        <label className={labelCls}>Khalti Number</label>
                         <input
                           type="text"
                           value={bankConfig.khaltiNumber}
                           onChange={(e) => setBankConfig({ ...bankConfig, khaltiNumber: e.target.value })}
-                          className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono"
+                          className={`${inputCls} font-mono`}
                         />
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-serif font-semibold text-slate-700 mb-1">
-                          Publisher Contact Phone
-                        </label>
+                        <label className={labelCls}>Support Phone</label>
                         <input
                           type="text"
                           value={bankConfig.contactPhone}
                           onChange={(e) => setBankConfig({ ...bankConfig, contactPhone: e.target.value })}
-                          className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono"
+                          className={inputCls}
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-serif font-semibold text-slate-700 mb-1">
-                          Publisher Contact Email
-                        </label>
+                        <label className={labelCls}>Support Email</label>
                         <input
                           type="email"
                           value={bankConfig.contactEmail}
                           onChange={(e) => setBankConfig({ ...bankConfig, contactEmail: e.target.value })}
-                          className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono"
+                          className={inputCls}
                         />
                       </div>
                     </div>
 
-                    <div className="pt-3 flex items-center gap-3">
+                    <div className="pt-2 flex items-center gap-3">
                       <button
                         type="submit"
-                        className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-serif font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-2"
+                        className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm rounded-lg transition-colors inline-flex items-center gap-2"
                       >
-                        <Save className="w-4 h-4 text-amber-400" />
-                        <span>Save Bank &amp; QR Settings</span>
+                        <Save className="w-4 h-4" />
+                        <span>Save Payment Settings</span>
                       </button>
                       {bankSavedMessage && (
-                        <span className="text-xs text-emerald-600 font-serif font-bold inline-flex items-center gap-1">
-                          <Check className="w-3.5 h-3.5" />
-                          Saved live!
+                        <span className="text-sm text-emerald-700 font-medium inline-flex items-center gap-1">
+                          <Check className="w-4 h-4" />
+                          Saved
                         </span>
                       )}
                     </div>
@@ -1252,7 +1205,7 @@ export default function AdminPage() {
             )}
 
             {/* ========================================================= */}
-            {/* TAB 3: FEATURED BOOKS (3D SHOWCASE CAROUSEL)              */}
+            {/* TAB 3-8: WEBSITE CONTENT EDITORS                          */}
             {/* ========================================================= */}
             {activeTab === 'featured-books' && (
               <FeaturedBooksEditor
@@ -1262,9 +1215,6 @@ export default function AdminPage() {
               />
             )}
 
-            {/* ========================================================= */}
-            {/* TAB 4: FEATURED THIS MONTH & HOMEPAGE BANNERS             */}
-            {/* ========================================================= */}
             {activeTab === 'monthly' && (
               <MonthlySpotlightEditor
                 content={content}
@@ -1273,9 +1223,6 @@ export default function AdminPage() {
               />
             )}
 
-            {/* ========================================================= */}
-            {/* TAB 5: EXPLORE OUR LIBRARY (FULL CATALOG)                 */}
-            {/* ========================================================= */}
             {activeTab === 'library' && (
               <LibraryCatalogEditor
                 content={content}
@@ -1284,9 +1231,6 @@ export default function AdminPage() {
               />
             )}
 
-            {/* ========================================================= */}
-            {/* TAB 6: ARTICLES & ESSAYS                                  */}
-            {/* ========================================================= */}
             {activeTab === 'articles' && (
               <ArticlesEditor
                 content={content}
@@ -1295,9 +1239,6 @@ export default function AdminPage() {
               />
             )}
 
-            {/* ========================================================= */}
-            {/* TAB 7: EVENTS & HOMEPAGE POPUP                            */}
-            {/* ========================================================= */}
             {activeTab === 'events' && (
               <EventsAndPopupEditor
                 content={content}
@@ -1317,9 +1258,6 @@ export default function AdminPage() {
               />
             )}
 
-            {/* ========================================================= */}
-            {/* TAB 8: COMMUNITY TESTIMONIALS & ABOUT US PAGE             */}
-            {/* ========================================================= */}
             {activeTab === 'community' && (
               <CommunityAboutEditor
                 content={content}
@@ -1329,96 +1267,7 @@ export default function AdminPage() {
             )}
 
             {/* ========================================================= */}
-            {/* TAB 9: STAFF QUICK GUIDE                                  */}
-            {/* ========================================================= */}
-            {activeTab === 'guide' && (
-              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-                <div className="border-b border-slate-100 pb-5">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-amber-600 font-bold block mb-1">
-                    Administrator Handbook
-                  </span>
-                  <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900">
-                    Simple 5-Step Guide for Any Publisher Administrator
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-500 font-serif max-w-2xl mt-1 leading-relaxed">
-                    You never need to touch code or design files. Every editor keeps your bookstore&apos;s exact visual layout intact while letting you update books, articles, and payments cleanly.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm flex items-center justify-center font-mono">
-                      1
-                    </div>
-                    <h4 className="font-serif text-base font-bold text-slate-900">
-                      Checking Incoming QR Payments
-                    </h4>
-                    <p className="text-xs text-slate-600 font-serif leading-relaxed">
-                      When a reader pays by Bank QR or eSewa/Khalti, they submit their <strong>Sender Name</strong>. Confirm the deposit inside your bank or wallet app, then click <strong>Confirm Payment Received</strong> under Orders.
-                    </p>
-                  </div>
-
-                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div className="w-8 h-8 rounded-xl bg-sky-500 text-slate-950 font-bold text-sm flex items-center justify-center font-mono">
-                      2
-                    </div>
-                    <h4 className="font-serif text-base font-bold text-slate-900">
-                      Shipping Books &amp; Delivering E-Books
-                    </h4>
-                    <p className="text-xs text-slate-600 font-serif leading-relaxed">
-                      Once verified, paperback orders show <strong>Mark Shipped &amp; Add Tracking</strong> and digital orders show <strong>Send E-Book Download Link</strong>. Print official receipts anytime with one click.
-                    </p>
-                  </div>
-
-                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div className="w-8 h-8 rounded-xl bg-indigo-500 text-white font-bold text-sm flex items-center justify-center font-mono">
-                      3
-                    </div>
-                    <h4 className="font-serif text-base font-bold text-slate-900">
-                      Updating Books Without Changing Design
-                    </h4>
-                    <p className="text-xs text-slate-600 font-serif leading-relaxed">
-                      Use <strong>Featured Books (3D)</strong> for the top 3D showcase, <strong>Featured This Month</strong> for the three spotlight cards, and <strong>Explore Our Library</strong> to add new titles, cover photos, and prices. Color swatches and fonts match the site automatically.
-                    </p>
-                  </div>
-
-                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm flex items-center justify-center font-mono">
-                      4
-                    </div>
-                    <h4 className="font-serif text-base font-bold text-slate-900">
-                      Publishing Articles, Events &amp; Reviews
-                    </h4>
-                    <p className="text-xs text-slate-600 font-serif leading-relaxed">
-                      Write essays under <strong>Articles &amp; Essays</strong>, announce book fairs under <strong>Events &amp; Popups</strong>, and update reader endorsements or your story under <strong>Community &amp; About</strong>.
-                    </p>
-                  </div>
-
-                  <div className="md:col-span-2 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div className="w-8 h-8 rounded-xl bg-slate-900 text-amber-300 font-bold text-sm flex items-center justify-center font-mono">
-                      5
-                    </div>
-                    <h4 className="font-serif text-base font-bold text-slate-900">
-                      Safe Backups Before Hosting Updates
-                    </h4>
-                    <p className="text-xs text-slate-600 font-serif leading-relaxed">
-                      Visit <strong>Backup &amp; Reset</strong> anytime to download a single JSON backup of all books, articles, and uploaded images. If you ever move servers or update cPanel files, you can restore everything in seconds.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 flex items-center gap-3">
-                  <ShieldCheck className="w-6 h-6 text-amber-700 shrink-0" />
-                  <div>
-                    <strong>Need Technical Support?</strong> Contact your publisher technical support team anytime at{' '}
-                    <strong>{bankConfig.contactEmail}</strong>.
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ========================================================= */}
-            {/* TAB 10: BACKUP & RESET                                    */}
+            {/* TAB 9: BACKUP & RESET                                     */}
             {/* ========================================================= */}
             {activeTab === 'backup' && (
               <BackupRestorePanel
@@ -1427,100 +1276,142 @@ export default function AdminPage() {
                 isSaving={isSavingContent}
               />
             )}
+
+            {/* ========================================================= */}
+            {/* TAB 10: QUICK HELP                                        */}
+            {/* ========================================================= */}
+            {activeTab === 'guide' && (
+              <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-6">
+                <div className="border-b border-slate-200 pb-4">
+                  <h2 className="text-xl font-semibold text-slate-900">Quick Help</h2>
+                  <p className="text-sm text-slate-600 mt-1">
+                    You do not need any coding skills. Choose any menu item on the left, edit the text or image, and click Save.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <h3 className="text-base font-semibold text-slate-900">1. Handling New Orders</h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      Check the sender name in your bank or wallet app, click <strong>Confirm Payment</strong>, and then click <strong>Mark Shipped</strong> or <strong>Send E-Book Link</strong>.
+                    </p>
+                  </div>
+
+                  <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <h3 className="text-base font-semibold text-slate-900">2. Changing Bank QR or Wallets</h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      Open <strong>Bank &amp; QR</strong> to update your account details or upload a new QR photo. The checkout screen updates immediately.
+                    </p>
+                  </div>
+
+                  <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <h3 className="text-base font-semibold text-slate-900">3. Adding or Updating Books</h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      Use <strong>Top 3D Books</strong> for the top slider, <strong>Monthly Picks &amp; Banners</strong> for the 3 cards and 4 highlight boxes, and <strong>Book Catalog</strong> for all books and NPR prices.
+                    </p>
+                  </div>
+
+                  <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <h3 className="text-base font-semibold text-slate-900">4. Keeping Safe Backups</h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      Before updating hosting files or moving servers, open <strong>Backup &amp; Reset</strong> and download a backup file so nothing is ever lost.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </main>
         </div>
       </div>
 
       {/* ========================================================= */}
-      {/* MODAL: OFFICIAL PRINTABLE RECEIPT DIALOG                  */}
+      {/* MODAL: OFFICIAL PRINTABLE RECEIPT                         */}
       {/* ========================================================= */}
       <AnimatePresence>
         {selectedReceiptOrder && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-md overflow-hidden">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] border border-slate-200 shadow-2xl flex flex-col overflow-hidden my-auto"
+              exit={{ scale: 0.96, opacity: 0 }}
+              className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
             >
-              <div className="p-5 bg-slate-900 text-white flex items-center justify-between border-b border-amber-500/20 shrink-0">
-                <div className="flex items-center gap-2.5">
-                  <Receipt className="w-5 h-5 text-amber-400" />
-                  <span className="font-serif font-bold text-sm">Official Sales Receipt / Invoice</span>
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2">
+                  <Receipt className="w-5 h-5 text-slate-700" />
+                  <h3 className="text-base font-semibold text-slate-900">Official Receipt</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedReceiptOrder(null)}
-                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="p-6 overflow-y-auto space-y-5 text-xs text-slate-800 font-sans flex-1">
-                <div className="text-center border-b pb-4">
-                  <h3 className="font-serif text-lg font-bold text-slate-900 uppercase tracking-wider">
-                    Reformed Books House
-                  </h3>
-                  <p className="text-[11px] text-slate-500 font-serif">
-                    Kathmandu, Nepal • {bankConfig.contactEmail}
+              <div className="p-6 overflow-y-auto space-y-5 text-sm text-slate-800 flex-1">
+                <div className="text-center border-b border-slate-200 pb-4">
+                  <h4 className="text-lg font-semibold text-slate-900">Reformed Books House</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Kathmandu, Nepal · {bankConfig.contactEmail}
                   </p>
-                  <div className="mt-2 inline-block font-mono text-[11px] font-bold bg-slate-100 px-3 py-1 rounded-full">
-                    RECEIPT #{selectedReceiptOrder.id}
+                  <div className="mt-2 font-mono text-xs font-semibold text-slate-700">
+                    Receipt #{selectedReceiptOrder.id}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 text-[11px]">
+                <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-slate-400 uppercase font-bold block">Billed To</span>
-                    <strong className="text-slate-900 text-xs">{selectedReceiptOrder.buyerName}</strong>
-                    <div className="text-slate-500 font-mono">{selectedReceiptOrder.buyerEmail}</div>
+                    <span className="text-xs text-slate-500 uppercase font-semibold block">Billed To</span>
+                    <div className="font-semibold text-slate-900">{selectedReceiptOrder.buyerName}</div>
+                    <div className="text-slate-600 text-xs">{selectedReceiptOrder.buyerEmail}</div>
                     {selectedReceiptOrder.buyerPhone && (
-                      <div className="text-slate-500 font-mono">{selectedReceiptOrder.buyerPhone}</div>
+                      <div className="text-slate-600 text-xs">{selectedReceiptOrder.buyerPhone}</div>
                     )}
                   </div>
                   <div>
-                    <span className="text-slate-400 uppercase font-bold block">Order Date</span>
-                    <div className="text-slate-700">
+                    <span className="text-xs text-slate-500 uppercase font-semibold block">Order Date</span>
+                    <div className="text-slate-800">
                       {new Date(selectedReceiptOrder.createdAt).toLocaleDateString()}
                     </div>
-                    <span className="text-slate-400 uppercase font-bold block mt-1">Payment Method</span>
-                    <div className="font-semibold text-slate-800">
+                    <span className="text-xs text-slate-500 uppercase font-semibold block mt-2">
+                      Payment Method
+                    </span>
+                    <div className="font-medium text-slate-900">
                       {selectedReceiptOrder.paymentMethod === 'qr' ? 'Bank QR (Fonepay)' : 'eSewa / Khalti'}
                     </div>
                   </div>
                 </div>
 
                 <div className="border border-slate-200 rounded-xl overflow-hidden">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 border-b border-slate-200 font-serif text-slate-600">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                       <tr>
-                        <th className="p-2.5">Item Description</th>
-                        <th className="p-2.5 text-center">Format</th>
-                        <th className="p-2.5 text-center">Qty</th>
-                        <th className="p-2.5 text-right">Amount</th>
+                        <th className="p-3 font-medium">Item</th>
+                        <th className="p-3 text-center font-medium">Format</th>
+                        <th className="p-3 text-center font-medium">Qty</th>
+                        <th className="p-3 text-right font-medium">Amount</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 font-mono">
+                    <tbody className="divide-y divide-slate-100">
                       <tr>
-                        <td className="p-2.5 font-sans font-medium text-slate-900">
-                          {selectedReceiptOrder.bookTitle}
-                        </td>
-                        <td className="p-2.5 text-center text-slate-600 capitalize">
+                        <td className="p-3 font-medium text-slate-900">{selectedReceiptOrder.bookTitle}</td>
+                        <td className="p-3 text-center text-slate-600 capitalize">
                           {selectedReceiptOrder.format}
                         </td>
-                        <td className="p-2.5 text-center text-slate-600">{selectedReceiptOrder.quantity}</td>
-                        <td className="p-2.5 text-right font-bold text-slate-900">
+                        <td className="p-3 text-center text-slate-600">{selectedReceiptOrder.quantity}</td>
+                        <td className="p-3 text-right font-semibold text-slate-900">
                           {formatNPR(selectedReceiptOrder.totalAmount)}
                         </td>
                       </tr>
                     </tbody>
-                    <tfoot className="bg-slate-50 font-mono font-bold text-slate-900 border-t border-slate-200">
+                    <tfoot className="bg-slate-50 font-semibold text-slate-900 border-t border-slate-200">
                       <tr>
-                        <td colSpan={3} className="p-2.5 text-right font-serif">
-                          Total Paid:
+                        <td colSpan={3} className="p-3 text-right">
+                          Total Paid
                         </td>
-                        <td className="p-2.5 text-right text-sm text-emerald-700">
+                        <td className="p-3 text-right text-emerald-700">
                           {formatNPR(selectedReceiptOrder.totalAmount)}
                         </td>
                       </tr>
@@ -1529,31 +1420,29 @@ export default function AdminPage() {
                 </div>
 
                 {selectedReceiptOrder.shippingAddress && (
-                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-[11px]">
-                    <span className="text-slate-400 uppercase font-bold block">Shipping Address</span>
-                    <div className="text-slate-700 font-serif">{selectedReceiptOrder.shippingAddress}</div>
+                  <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 text-sm">
+                    <span className="text-xs text-slate-500 uppercase font-semibold block mb-0.5">
+                      Shipping Address
+                    </span>
+                    <div className="text-slate-800">{selectedReceiptOrder.shippingAddress}</div>
                   </div>
                 )}
-
-                <div className="text-center text-[10px] text-slate-400 pt-2 border-t font-serif">
-                  Thank you for supporting historic theological literature!
-                </div>
               </div>
 
-              <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
+              <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
                 <button
                   type="button"
                   onClick={() => setSelectedReceiptOrder(null)}
-                  className="px-4 py-2 bg-slate-200 text-slate-700 rounded-xl font-serif text-xs hover:bg-slate-300 transition-colors"
+                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 rounded-lg"
                 >
                   Close
                 </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-xl font-serif text-xs font-bold hover:bg-slate-800 transition-colors flex items-center gap-1.5 shadow"
+                  className="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800 inline-flex items-center gap-2"
                 >
-                  <Printer className="w-3.5 h-3.5" />
+                  <Printer className="w-4 h-4" />
                   <span>Print Receipt</span>
                 </button>
               </div>
@@ -1563,71 +1452,69 @@ export default function AdminPage() {
       </AnimatePresence>
 
       {/* ========================================================= */}
-      {/* MODAL: COURIER TRACKING DIALOG                            */}
+      {/* MODAL: COURIER TRACKING                                   */}
       {/* ========================================================= */}
       <AnimatePresence>
         {trackingModalOrder && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-md overflow-hidden">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4 my-auto"
+              exit={{ scale: 0.96, opacity: 0 }}
+              className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4"
             >
-              <div className="flex items-center justify-between pb-3 border-b">
-                <div className="flex items-center gap-2 text-slate-900 font-serif font-bold text-sm">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                <div className="flex items-center gap-2 text-slate-900 font-semibold text-base">
                   <Truck className="w-5 h-5 text-sky-600" />
-                  <span>Dispatch Physical Paperback</span>
+                  <span>Mark Order Shipped</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setTrackingModalOrder(null)}
-                  className="text-slate-400 hover:text-slate-600"
+                  className="p-1 text-slate-400 hover:text-slate-700"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="text-xs text-slate-600 space-y-1">
+              <div className="text-sm text-slate-600 space-y-1">
                 <div>
                   Order: <strong className="text-slate-900">{trackingModalOrder.id}</strong>
                 </div>
                 <div>
-                  Recipient: <strong className="text-slate-900">{trackingModalOrder.buyerName}</strong>
+                  Customer: <strong className="text-slate-900">{trackingModalOrder.buyerName}</strong>
                 </div>
                 <div>
-                  Destination: <span className="font-serif text-slate-700">{trackingModalOrder.shippingAddress}</span>
+                  Address: <span className="text-slate-800">{trackingModalOrder.shippingAddress}</span>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-serif font-semibold text-slate-700 mb-1.5">
-                  Courier Name &amp; Tracking Number
-                </label>
+                <label className={labelCls}>Courier Tracking Number</label>
                 <input
                   type="text"
                   value={inputTrackingNumber}
                   onChange={(e) => setInputTrackingNumber(e.target.value)}
                   placeholder="e.g. Kathmandu Courier NP-EXP-8841"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className={`${inputCls} font-mono`}
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setTrackingModalOrder(null)}
-                  className="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl font-serif"
+                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmShipping}
-                  className="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-serif font-bold rounded-xl shadow flex items-center gap-1.5"
+                  className="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium rounded-lg inline-flex items-center gap-2"
                 >
                   <Check className="w-4 h-4" />
-                  <span>Confirm Dispatch</span>
+                  <span>Confirm Shipped</span>
                 </button>
               </div>
             </motion.div>
@@ -1636,58 +1523,57 @@ export default function AdminPage() {
       </AnimatePresence>
 
       {/* ========================================================= */}
-      {/* MODAL: E-BOOK DOWNLOAD EMAIL DIALOG                       */}
+      {/* MODAL: E-BOOK DOWNLOAD LINK                               */}
       {/* ========================================================= */}
       <AnimatePresence>
         {emailModalOrder && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-md overflow-hidden">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4 my-auto"
+              exit={{ scale: 0.96, opacity: 0 }}
+              className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4"
             >
-              <div className="flex items-center justify-between pb-3 border-b">
-                <div className="flex items-center gap-2 text-slate-900 font-serif font-bold text-sm">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                <div className="flex items-center gap-2 text-slate-900 font-semibold text-base">
                   <Mail className="w-5 h-5 text-indigo-600" />
-                  <span>Send E-Book Download Email</span>
+                  <span>Send E-Book Download Link</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setEmailModalOrder(null)}
-                  className="text-slate-400 hover:text-slate-600"
+                  className="p-1 text-slate-400 hover:text-slate-700"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 text-xs font-serif space-y-2 text-slate-700">
-                <div className="font-bold text-slate-900">Email Preview to: {emailModalOrder.buyerEmail}</div>
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-sm space-y-2 text-slate-700">
+                <div className="font-semibold text-slate-900">To: {emailModalOrder.buyerEmail}</div>
                 <p className="leading-relaxed">
-                  &quot;Dear {emailModalOrder.buyerName}, thank you for your order of{' '}
-                  <strong>{emailModalOrder.bookTitle}</strong>. Your payment via{' '}
-                  {emailModalOrder.paymentMethod === 'qr' ? 'Bank QR' : 'eSewa / Khalti'} has been verified. You can now download your official DRM-free PDF and EPUB files below.&quot;
+                  &quot;Dear {emailModalOrder.buyerName}, thank you for ordering{' '}
+                  <strong>{emailModalOrder.bookTitle}</strong>. Your payment has been verified. Download your DRM-free PDF and EPUB files below.&quot;
                 </p>
-                <div className="p-2 bg-white rounded border border-slate-200 font-mono text-[11px] text-indigo-700 break-all">
+                <div className="p-2.5 bg-white rounded-lg border border-slate-200 font-mono text-xs text-indigo-700 break-all">
                   https://reformedbooks.com/download/{emailModalOrder.id}?key=rbh_secure_8831
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setEmailModalOrder(null)}
-                  className="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl font-serif"
+                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={() => handleFulfillEbook(emailModalOrder)}
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-serif font-bold rounded-xl shadow flex items-center gap-1.5"
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg inline-flex items-center gap-2"
                 >
                   <Send className="w-4 h-4" />
-                  <span>Send Download Link &amp; Complete</span>
+                  <span>Send &amp; Complete</span>
                 </button>
               </div>
             </motion.div>

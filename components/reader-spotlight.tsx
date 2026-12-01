@@ -1,24 +1,11 @@
 'use client'
 
-import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Star, Mail, CheckCircle2, Sparkles, Quote, Heart } from 'lucide-react'
+import { Star, Sparkles, Quote } from 'lucide-react'
 import { useSiteContent } from '@/hooks/use-site-content'
 
 export function ReaderSpotlight() {
   const { content } = useSiteContent()
-  const [email, setEmail] = useState('')
-  const [subscribed, setSubscribed] = useState(false)
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!email) return
-    setSubscribed(true)
-    setTimeout(() => {
-      setEmail('')
-    }, 3000)
-  }
-
   const testimonials = content.testimonials
 
   return (
@@ -40,7 +27,7 @@ export function ReaderSpotlight() {
         </div>
 
         {/* Testimonials Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {testimonials.map((t, i) => (
             <motion.div
               key={t.id || i}
@@ -76,57 +63,8 @@ export function ReaderSpotlight() {
           ))}
         </div>
 
-        {/* Reader Circle Newsletter Subscription Card */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-8 md:p-14 text-white shadow-2xl relative overflow-hidden border border-slate-800">
-          <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
-          
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-            <div className="lg:col-span-7">
-              <span className="text-[10px] font-extrabold uppercase tracking-widest bg-white/20 text-amber-200 px-3 py-1 rounded-full inline-block mb-3">
-                Join The Reformed Reader Circle
-              </span>
-              <h3 className="font-serif text-3xl md:text-4xl font-black tracking-tight mb-2">
-                Receive Free Chapter Previews & Editorial Essays
-              </h3>
-              <p className="text-white/80 font-serif text-sm leading-relaxed max-w-xl">
-                Subscribe to our monthly journal to get early publication announcements, exclusive discounts on hardcovers, and free downloadable PDF resources.
-              </p>
-            </div>
-
-            <div className="lg:col-span-5">
-              {subscribed ? (
-                <div className="bg-white/20 backdrop-blur-md border border-white/30 rounded-2xl p-6 text-center">
-                  <CheckCircle2 className="w-10 h-10 text-emerald-300 mx-auto mb-2" />
-                  <h4 className="font-serif text-xl font-bold">Welcome to the Reader Circle!</h4>
-                  <p className="text-xs text-white/90 mt-1">Check your inbox for your complimentary PDF sample chapter.</p>
-                </div>
-              ) : (
-                <form onSubmit={handleSubscribe} className="space-y-3">
-                  <div className="relative">
-                    <Mail className="absolute left-4 top-3.5 h-4 w-4 text-gray-400" />
-                    <input
-                      type="email"
-                      required
-                      placeholder="Enter your email address..."
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-11 pr-4 py-3 bg-white rounded-xl text-xs font-serif text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-inner"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="w-full py-3 px-6 bg-accent hover:bg-amber-500 text-accent-foreground font-serif text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
-                  >
-                    <span>Subscribe to Reader Journal</span>
-                    <Heart className="w-3.5 h-3.5 fill-current" />
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-        </div>
-
       </div>
     </section>
   )
 }
+

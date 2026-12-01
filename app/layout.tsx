@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono, Merriweather } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
@@ -9,6 +9,14 @@ const _merriweather = Merriweather({
   subsets: ["latin"],
   weight: ["300", "400", "700", "900"]
 });
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  themeColor: '#ffffff',
+}
 
 export const metadata: Metadata = {
   title: 'Reformed Books House | Professional Book Publisher',
@@ -30,13 +38,6 @@ export const metadata: Metadata = {
       },
     ],
     apple: '/apple-icon.png',
-  },
-  viewport: {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 1,
-    userScalable: false,
-    themeColor: '#ffffff',
   },
 }
 
