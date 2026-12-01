@@ -172,34 +172,36 @@ export function AdminPopupManager({ isOpen, onClose }: AdminPopupManagerProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-[800px] h-[85vh] bg-background border border-border rounded-xl shadow-2xl overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative w-full max-w-[800px] h-[92dvh] sm:h-[85vh] bg-background border border-border rounded-xl shadow-2xl overflow-hidden flex flex-col">
         
         {/* Header */}
-        <div className="px-6 py-4 bg-secondary/30 border-b border-border flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-secondary/30 border-b border-border flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <Settings className="h-5 w-5 animate-spin-slow" />
             </div>
-            <div>
-              <h3 className="font-serif text-lg font-bold text-foreground">Popup Management Terminal</h3>
-              <p className="text-xs text-muted-foreground">Configure global popup notices, events, or document uploads</p>
+            <div className="min-w-0">
+              <h3 className="font-serif text-base sm:text-lg font-bold text-foreground truncate">Popup Management Terminal</h3>
+              <p className="text-xs text-muted-foreground truncate">Configure global popup notices, events, or document uploads</p>
             </div>
           </div>
           <button 
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Close popup manager"
+            className="w-10 h-10 rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors flex items-center justify-center shrink-0"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Outer content container - 2 columns layout */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* Left Column: Navigation Sidebar */}
-          <div className="w-56 border-r border-border bg-secondary/10 p-4 space-y-1.5 flex flex-col justify-between">
-            <div className="space-y-1">
-              <span className="px-3 text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-3">
+        {/* Outer content container - 2 columns on desktop, stacked on mobile */}
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+          {/* Navigation Sidebar / Mobile Tab Bar */}
+          <div className="w-full md:w-56 border-b md:border-b-0 md:border-r border-border bg-secondary/10 p-3 sm:p-4 space-y-1.5 flex flex-row md:flex-col justify-between overflow-x-auto md:overflow-visible shrink-0">
+            <div className="flex md:flex-col gap-1.5 md:space-y-1">
+              <span className="hidden md:block px-3 text-[10px] font-mono uppercase tracking-wider text-muted-foreground mb-3">
                 Configuration Tabs
               </span>
               
@@ -253,7 +255,7 @@ export function AdminPopupManager({ isOpen, onClose }: AdminPopupManagerProps) {
             </div>
 
             {/* Quick Actions */}
-            <div className="pt-4 border-t border-border space-y-2">
+            <div className="hidden md:block pt-4 border-t border-border space-y-2">
               <Button 
                 variant="outline" 
                 size="sm" 
@@ -266,7 +268,7 @@ export function AdminPopupManager({ isOpen, onClose }: AdminPopupManagerProps) {
           </div>
 
           {/* Right Column: Tab Content */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-background">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-background">
             
             {/* GENERAL SETTINGS TAB */}
             {activeTab === 'general' && (
@@ -702,17 +704,17 @@ export function AdminPopupManager({ isOpen, onClose }: AdminPopupManagerProps) {
         </div>
 
         {/* Footer actions */}
-        <div className="px-6 py-4 border-t border-border bg-secondary/20 flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-border bg-secondary/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
           <Button
             variant="outline"
             onClick={triggerPreview}
-            className="text-xs font-serif flex items-center gap-2 hover:bg-secondary/40"
+            className="text-xs font-serif flex items-center justify-center gap-2 hover:bg-secondary/40"
           >
             <Eye className="w-4 h-4 text-[#0f4c81]" />
             Save &amp; Instantly Preview Popup
           </Button>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-end gap-2 sm:gap-3">
             <Button
               variant="ghost"
               onClick={onClose}

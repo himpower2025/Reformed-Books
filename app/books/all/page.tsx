@@ -45,10 +45,10 @@ export default function AllBooksPage() {
       <Header />
 
       {/* Hero Header */}
-      <section className="py-16 bg-secondary/15 border-b border-border/40 relative">
-        <div className="mx-auto max-w-[1200px] px-6 text-center">
+      <section className="py-12 sm:py-16 bg-secondary/15 border-b border-border/40 relative">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 text-center">
           <span className="text-[10px] uppercase tracking-widest font-bold text-accent mb-2.5 block">Reformed Classics & Modern Treasures</span>
-          <h1 className="font-serif text-3xl md:text-5xl font-extrabold tracking-tight text-foreground mb-4">
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-foreground mb-4">
             Discover Our Entire Collection
           </h1>
           <p className="text-sm md:text-base text-muted-foreground max-w-lg mx-auto font-serif">
@@ -58,11 +58,11 @@ export default function AllBooksPage() {
       </section>
 
       {/* Main Catalog Area */}
-      <section className="py-12 flex-grow">
-        <div className="mx-auto max-w-[1200px] px-6">
+      <section className="py-10 sm:py-12 flex-grow">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
           
           {/* Controls Bar: Search, Category Filter, Sorting */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10 pb-6 border-b border-border/40">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 sm:mb-10 pb-6 border-b border-border/40">
             {/* Search */}
             <div className="relative w-full md:w-80">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -70,17 +70,17 @@ export default function AllBooksPage() {
                 placeholder="Search by title, author, keyword..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-9 h-10 text-xs bg-muted/20 border-border/60 focus-visible:ring-accent"
+                className="pl-9 h-10 text-base sm:text-xs bg-muted/20 border-border/60 focus-visible:ring-accent"
               />
             </div>
 
             {/* Category selection pill sliders */}
-            <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-2 md:pb-0">
+            <div className="flex flex-nowrap overflow-x-auto md:flex-wrap md:overflow-visible items-center gap-1.5 pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
               {categories.map((cat) => (
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-semibold tracking-wider uppercase transition-all duration-300 border ${
+                  className={`shrink-0 px-3.5 py-2 md:py-1.5 rounded-full text-[11px] font-semibold tracking-wider uppercase transition-all duration-300 border ${
                     selectedCategory === cat
                       ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                       : 'bg-background hover:bg-secondary/40 text-muted-foreground border-border/60'
@@ -92,12 +92,12 @@ export default function AllBooksPage() {
             </div>
 
             {/* Sorting */}
-            <div className="flex items-center gap-2 self-end md:self-auto">
-              <SlidersHorizontal className="h-4 w-4 text-muted-foreground" />
+            <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto self-stretch md:self-auto">
+              <SlidersHorizontal className="h-4 w-4 text-muted-foreground shrink-0" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="bg-background text-xs border border-border/60 rounded px-2.5 py-1.5 text-muted-foreground focus:outline-none focus:border-accent"
+                className="flex-1 sm:flex-initial bg-background text-xs border border-border/60 rounded px-2.5 py-2 sm:py-1.5 text-muted-foreground focus:outline-none focus:border-accent"
               >
                 <option value="title">Alphabetical (A-Z)</option>
                 <option value="price-asc">Price: Low to High</option>
@@ -108,7 +108,7 @@ export default function AllBooksPage() {
 
           {/* Book Catalog Grid */}
           {filteredBooks.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 md:gap-8">
+            <div className="grid grid-cols-1 min-[400px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 sm:gap-6 md:gap-8">
               {filteredBooks.map((book, index) => (
                 <motion.div
                   key={book.id}
@@ -120,7 +120,7 @@ export default function AllBooksPage() {
                 >
                   <div>
                     {/* Cover Wrapper with subtle shadow and premium alignment */}
-                    <div className="aspect-[2/3] w-full relative overflow-hidden rounded bg-secondary/30 border border-border/40 p-4 flex items-center justify-center shadow-sm group-hover:shadow-md group-hover:border-accent/30 transition-all duration-300">
+                    <div className="aspect-[2/3] w-full relative overflow-hidden rounded bg-secondary/30 border border-border/40 p-3 sm:p-4 flex items-center justify-center shadow-sm group-hover:shadow-md group-hover:border-accent/30 transition-all duration-300">
                       <img
                         src={book.image}
                         alt={book.title}
@@ -173,10 +173,10 @@ export default function AllBooksPage() {
       {/* Book Quick View Dialog */}
       <Dialog open={!!selectedBook} onOpenChange={(open) => !open && setSelectedBook(null)}>
         {selectedBook && (
-          <DialogContent className="sm:max-w-[620px] bg-background border border-border rounded-xl shadow-2xl p-6 md:p-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <DialogContent className="w-[calc(100%-1.5rem)] sm:max-w-[620px] max-h-[90vh] overflow-y-auto bg-background border border-border rounded-xl shadow-2xl p-4 sm:p-6 md:p-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8">
               {/* Product Cover image */}
-              <div className="aspect-[2/3] w-full rounded-lg bg-secondary/20 border border-border/40 p-4 flex items-center justify-center">
+              <div className="aspect-[2/3] w-full max-w-[220px] md:max-w-none mx-auto rounded-lg bg-secondary/20 border border-border/40 p-3 sm:p-4 flex items-center justify-center">
                 <img
                   src={selectedBook.image}
                   alt={selectedBook.title}
@@ -187,7 +187,7 @@ export default function AllBooksPage() {
               {/* Product Details */}
               <div className="flex flex-col justify-between">
                 <div>
-                  <span className="text-[9px] uppercase tracking-widest font-extrabold text-accent bg-accent/10 text-accent px-2 py-0.5 rounded-sm">
+                  <span className="text-[9px] uppercase tracking-widest font-extrabold text-accent bg-accent/10 px-2 py-0.5 rounded-sm">
                     {selectedBook.category}
                   </span>
                   <DialogTitle className="font-serif text-xl md:text-2xl font-bold text-foreground mt-3 leading-snug text-left">
@@ -204,7 +204,7 @@ export default function AllBooksPage() {
                   </p>
 
                   <div className="mt-4 pt-3 border-t border-border/40">
-                    <p className="text-xs text-muted-foreground font-sans leading-relaxed text-justify line-clamp-6">
+                    <p className="text-xs sm:text-sm text-muted-foreground font-sans leading-relaxed text-left sm:text-justify line-clamp-6">
                       {selectedBook.description}
                     </p>
                   </div>
@@ -216,13 +216,13 @@ export default function AllBooksPage() {
                     <span className="text-lg font-extrabold text-foreground">{formatNPR(selectedBook.price)}</span>
                   </div>
                   
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2.5">
                     <Link href={`/books/${selectedBook.id}`} className="flex-1">
-                      <Button className="w-full text-xs uppercase font-bold tracking-wider py-5 bg-primary hover:bg-primary/90 text-primary-foreground">
-                        View Details & Order (Paperback / E-book)
+                      <Button className="w-full min-h-[44px] text-xs uppercase font-bold tracking-wider py-3 bg-primary hover:bg-primary/90 text-primary-foreground">
+                        View Details &amp; Order
                       </Button>
                     </Link>
-                    <Button variant="outline" className="text-xs uppercase font-bold tracking-wider py-5" onClick={() => setSelectedBook(null)}>
+                    <Button variant="outline" className="min-h-[44px] text-xs uppercase font-bold tracking-wider py-3" onClick={() => setSelectedBook(null)}>
                       Close
                     </Button>
                   </div>

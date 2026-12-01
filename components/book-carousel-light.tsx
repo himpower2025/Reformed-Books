@@ -358,11 +358,11 @@ function OpenBook({
   const PAGE_W = BOOK_W / 2
 
   return (
-    <div className="book-scene w-full flex justify-center pt-8 md:pt-16 h-[277px] min-[400px]:h-[327px] sm:h-[449px] md:h-[519px] lg:h-[589px] xl:h-[669px] 2xl:h-[749px]">
-      {/* Fully fluid scaling anchored at top-center for multiple screens including extra-large 16"+ devices */}
-      <div 
-        className="relative origin-top transition-transform duration-500 scale-[0.45] min-[400px]:scale-[0.55] sm:scale-[0.72] md:scale-[0.86] lg:scale-100 xl:scale-[1.15] 2xl:scale-[1.30]" 
-        style={{ width: BOOK_W, height: BOOK_H }}
+    <div className="book-scene w-full overflow-hidden flex justify-center pt-4 sm:pt-8 md:pt-12 h-[220px] min-[375px]:h-[260px] min-[430px]:h-[305px] sm:h-[395px] md:h-[470px] lg:h-[550px] xl:h-[630px] 2xl:h-[710px]">
+      {/* Fluid scaling anchored at top-center for all viewport widths (320px mobile to 1600px+ desktop) */}
+      <div
+        className="relative origin-top transition-transform duration-500 scale-[0.37] min-[375px]:scale-[0.44] min-[430px]:scale-[0.52] sm:scale-[0.70] md:scale-[0.84] lg:scale-100 xl:scale-[1.15] 2xl:scale-[1.28]"
+        style={{ width: BOOK_W, height: BOOK_H, flexShrink: 0 }}
       >
         {/* Soft realistic Drop Shadow */}
         <div
@@ -520,6 +520,7 @@ export function BookCarouselLight() {
   const [isFlipping, setIsFlipping] = useState(false)
   const [isAutoPlay, setIsAutoPlay] = useState(true)
   const pendingIndex = useRef<number | null>(null)
+  const touchStartX = useRef<number | null>(null)
 
   const booksList: ResolvedCarouselBook[] = (content.featuredBooks.length > 0 ? content.featuredBooks : []).map((b) => {
     const theme = CAROUSEL_THEMES[b.themeId] || CAROUSEL_THEMES.emerald
@@ -583,7 +584,7 @@ export function BookCarouselLight() {
     <>
       <style>{flipStyles}</style>
 
-      <section className="relative min-h-screen bg-background flex items-center justify-center overflow-hidden">
+      <section className="relative py-8 sm:py-12 md:py-16 lg:min-h-[calc(100vh-110px)] bg-background flex items-center justify-center overflow-hidden">
         {/* Floating background ambient graphics */}
         <motion.div 
           animate={{
@@ -636,7 +637,7 @@ export function BookCarouselLight() {
           }}
           className="absolute select-none pointer-events-none font-serif font-bold"
           style={{
-            fontSize: 'clamp(8rem, 18vw, 18rem)',
+            fontSize: 'clamp(4.5rem, 17vw, 18rem)',
             color: 'transparent',
             WebkitTextStroke: '1px rgba(var(--accent), 0.08)',
             opacity: 0.6,
@@ -651,49 +652,64 @@ export function BookCarouselLight() {
         </motion.div>
 
         <div className="relative z-10 w-full">
-          <div className="mx-auto max-w-[1600px] px-6 md:px-12 xl:px-16 2xl:px-24">
+          <div className="mx-auto max-w-[1600px] px-4 sm:px-6 md:px-12 xl:px-16 2xl:px-24">
 
             {/* Section Header */}
-            <div className="text-center pt-10 md:pt-16 mb-6">
-              <div className="flex items-center justify-center gap-3 mb-3">
+            <div className="text-center pt-2 sm:pt-8 md:pt-12 mb-4 sm:mb-6">
+              <div className="flex items-center justify-center gap-2 sm:gap-3 mb-2 sm:mb-3">
                 <motion.div 
                   animate={{ rotate: 360 }}
                   transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
-                  className="text-accent text-lg"
+                  className="text-accent text-base sm:text-lg"
                 >
                   ✦
                 </motion.div>
-                <span className="text-xs uppercase tracking-widest font-extrabold text-accent">
+                <span className="text-[11px] sm:text-xs uppercase tracking-widest font-extrabold text-accent">
                   {content.homeSections.featuredBooksEyebrow}
                 </span>
                 <motion.div 
                   animate={{ rotate: -360 }}
                   transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
-                  className="text-accent text-lg"
+                  className="text-accent text-base sm:text-lg"
                 >
                   ✦
                 </motion.div>
               </div>
-              <h2 className="font-serif text-4xl md:text-5xl font-black text-foreground tracking-tight drop-shadow-sm flex items-center justify-center gap-2">
+              <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-black text-foreground tracking-tight drop-shadow-sm flex items-center justify-center gap-2">
                 {content.homeSections.featuredBooksHeading}
                 <motion.span 
                   animate={{ y: [0, -6, 0] }}
                   transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                  className="inline-block text-accent text-3xl md:text-4xl"
+                  className="inline-block text-accent text-2xl sm:text-3xl md:text-4xl"
                 >
                   ✨
                 </motion.span>
               </h2>
             </div>
 
-            {/* ── 3D Book Display Area ── */}
-            <OpenBook
-              books={booksList}
-              currentIndex={safeIndex}
-              flippingDir={flippingDir}
-              isFlipping={isFlipping}
-              onFlipEnd={handleFlipEnd}
-            />
+            {/* ── 3D Book Display Area (supports touch swipe left/right on mobile) ── */}
+            <div
+              onTouchStart={(e) => {
+                touchStartX.current = e.touches[0].clientX
+              }}
+              onTouchEnd={(e) => {
+                if (touchStartX.current === null || isFlipping) return
+                const deltaX = e.changedTouches[0].clientX - touchStartX.current
+                touchStartX.current = null
+                if (Math.abs(deltaX) > 40) {
+                  triggerFlip(deltaX < 0 ? 'forward' : 'backward')
+                }
+              }}
+              className="touch-pan-y"
+            >
+              <OpenBook
+                books={booksList}
+                currentIndex={safeIndex}
+                flippingDir={flippingDir}
+                isFlipping={isFlipping}
+                onFlipEnd={handleFlipEnd}
+              />
+            </div>
 
             {/* Book Info Panel */}
             <AnimatePresence mode="wait">
@@ -703,11 +719,11 @@ export function BookCarouselLight() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -12 }}
                 transition={{ duration: 0.45, ease: 'easeOut' }}
-                className="mt-10 flex flex-col md:flex-row items-start md:items-center gap-6 md:gap-12"
+                className="mt-6 sm:mt-10 flex flex-col md:flex-row items-start md:items-center gap-4 sm:gap-6 md:gap-12"
               >
                 {/* Page number counter */}
-                <div className="flex items-baseline gap-3 shrink-0">
-                  <span className="font-serif text-6xl font-bold text-accent/25 leading-none">
+                <div className="flex items-baseline gap-2.5 sm:gap-3 shrink-0">
+                  <span className="font-serif text-4xl sm:text-6xl font-bold text-accent/25 leading-none">
                     {String(safeIndex + 1).padStart(2, '0')}
                   </span>
                   <span className="text-xs uppercase tracking-widest text-muted-foreground">
@@ -716,28 +732,28 @@ export function BookCarouselLight() {
                 </div>
 
                 {/* Information Card */}
-                <div className="flex-1 bg-gradient-to-r from-white via-white to-secondary/20 rounded-2xl p-6 shadow-xl border border-border/50 hover:shadow-2xl transition-all">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] uppercase tracking-widest text-accent bg-accent/10 border border-accent/20 font-extrabold px-3 py-1 rounded-full">
+                <div className="w-full flex-1 bg-gradient-to-r from-white via-white to-secondary/20 rounded-2xl p-4 sm:p-6 shadow-xl border border-border/50 hover:shadow-2xl transition-all">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <span className="text-[10px] uppercase tracking-widest text-accent bg-accent/10 border border-accent/20 font-extrabold px-2.5 sm:px-3 py-1 rounded-full">
                       {currentBook.genre}
                     </span>
-                    <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                    <span className="text-[11px] sm:text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
                       ★ 4.9 Verified Reader Choice
                     </span>
                   </div>
-                  <h3 className="font-serif text-2xl md:text-3xl font-black text-foreground mb-2 tracking-tight">
+                  <h3 className="font-serif text-xl sm:text-2xl md:text-3xl font-black text-foreground mb-2 tracking-tight">
                     {currentBook.title}
                   </h3>
-                  <p className="text-sm text-foreground/80 leading-relaxed mb-4 font-serif">
+                  <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed mb-4 font-serif">
                     {currentBook.description}
                   </p>
-                  <div className="pt-4 border-t border-border/40 flex flex-wrap items-center justify-between gap-3">
+                  <div className="pt-3 sm:pt-4 border-t border-border/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <p className="text-xs uppercase tracking-widest text-muted-foreground font-bold">
                       Author: <span className="text-foreground">{currentBook.author}</span>
                     </p>
                     <Link
                       href={currentBook.linkUrl || "/books/all"}
-                      className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary hover:text-accent transition-colors bg-white px-4 py-2 rounded-full border border-primary/20 shadow-sm hover:shadow"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider text-primary hover:text-accent transition-colors bg-white px-4 py-2.5 sm:py-2 rounded-full border border-primary/20 shadow-sm hover:shadow"
                     >
                       <span>Order Paperback or E-Book</span>
                       <span>→</span>
@@ -748,7 +764,7 @@ export function BookCarouselLight() {
             </AnimatePresence>
 
             {/* Navigation Controls */}
-            <div className="flex flex-col gap-5 mt-8">
+            <div className="flex flex-col gap-4 sm:gap-5 mt-6 sm:mt-8">
               <div className="flex items-center justify-center gap-4">
 
                 {/* Previous Button */}
@@ -757,27 +773,31 @@ export function BookCarouselLight() {
                   whileTap={{ scale: 0.95 }}
                   onClick={() => !isFlipping && triggerFlip('backward')}
                   disabled={isFlipping}
-                  className="p-3 rounded-full border border-border text-foreground hover:bg-secondary hover:text-secondary-foreground transition-colors disabled:opacity-40"
+                  className="min-h-[44px] min-w-[44px] p-3 rounded-full border border-border text-foreground hover:bg-secondary hover:text-secondary-foreground transition-colors disabled:opacity-40 flex items-center justify-center"
                   aria-label="Previous book"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </motion.button>
 
-                {/* Dot Indicators */}
-                <div className="flex gap-3">
+                {/* Dot Indicators (enlarged invisible tap padding for fingers) */}
+                <div className="flex items-center gap-1 sm:gap-2">
                   {booksList.map((_, index) => (
                     <motion.button
                       key={index}
                       onClick={() => handleDotClick(index)}
                       whileHover={{ scale: 1.2 }}
                       whileTap={{ scale: 0.95 }}
-                      className={`rounded-full transition-all ${
-                        index === safeIndex
-                          ? 'bg-accent w-8 h-2'
-                          : 'bg-border w-2 h-2 hover:bg-muted-foreground'
-                      }`}
+                      className="p-2 flex items-center justify-center"
                       aria-label={`Go to book ${index + 1}`}
-                    />
+                    >
+                      <span
+                        className={`block rounded-full transition-all ${
+                          index === safeIndex
+                            ? 'bg-accent w-7 sm:w-8 h-2'
+                            : 'bg-border w-2 h-2 hover:bg-muted-foreground'
+                        }`}
+                      />
+                    </motion.button>
                   ))}
                 </div>
 
@@ -787,7 +807,7 @@ export function BookCarouselLight() {
                   whileTap={{ scale: 0.95 }}
                   onClick={() => !isFlipping && triggerFlip('forward')}
                   disabled={isFlipping}
-                  className="p-3 rounded-full border border-border text-foreground hover:bg-secondary hover:text-secondary-foreground transition-colors disabled:opacity-40"
+                  className="min-h-[44px] min-w-[44px] p-3 rounded-full border border-border text-foreground hover:bg-secondary hover:text-secondary-foreground transition-colors disabled:opacity-40 flex items-center justify-center"
                   aria-label="Next book"
                 >
                   <ChevronRight className="w-5 h-5" />

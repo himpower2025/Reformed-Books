@@ -254,7 +254,7 @@ export function FeaturedBooksEditor({ content, onSave, isSaving }: EditorProps) 
       </div>
 
       {/* Section Title */}
-      <form onSubmit={handleSaveHeading} className="bg-white p-5 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-end gap-4">
+      <form onSubmit={handleSaveHeading} className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-end gap-4">
         <div className="flex-1 w-full">
           <label className={labelCls}>Small Top Label</label>
           <input
@@ -276,7 +276,7 @@ export function FeaturedBooksEditor({ content, onSave, isSaving }: EditorProps) 
         <button
           type="submit"
           disabled={isSaving}
-          className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-medium inline-flex items-center gap-2 shrink-0"
+          className="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-medium inline-flex items-center justify-center gap-2 shrink-0"
         >
           <Save className="w-4 h-4" />
           <span>Save Title</span>
@@ -292,7 +292,7 @@ export function FeaturedBooksEditor({ content, onSave, isSaving }: EditorProps) 
           return (
             <div
               key={book.id}
-              className="bg-white rounded-xl border border-slate-200 p-5 flex gap-4 justify-between items-start"
+              className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 flex flex-col min-[400px]:flex-row gap-4 justify-between items-start"
             >
               <div
                 className="w-20 h-28 rounded-lg shrink-0 flex flex-col items-center justify-center p-2 text-center text-white shadow-sm"
@@ -376,25 +376,25 @@ export function FeaturedBooksEditor({ content, onSave, isSaving }: EditorProps) 
 
       {/* Edit / Create Modal */}
       {editingItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
           <form
             onSubmit={handleSaveItem}
             className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200 shadow-2xl"
           >
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
-              <h3 className="text-lg font-semibold text-slate-900">
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <h3 className="text-lg font-semibold text-slate-900 truncate pr-2">
                 {isNew ? 'Add Top Showcase Book' : `Edit: ${editingItem.title}`}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingItem(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-4 flex-1">
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Book Title *</label>
@@ -862,25 +862,25 @@ export function MonthlySpotlightEditor({ content, onSave, isSaving }: EditorProp
 
       {/* Edit Monthly Card Modal */}
       {editingCard && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
           <form
             onSubmit={handleSaveCard}
             className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200 shadow-2xl"
           >
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
-              <h3 className="text-lg font-semibold text-slate-900">
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <h3 className="text-lg font-semibold text-slate-900 truncate pr-2">
                 {isNewCard ? 'Add Monthly Card' : `Edit: ${editingCard.title}`}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingCard(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4 overflow-y-auto flex-1">
+            <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
               <div>
                 <label className={labelCls}>Title *</label>
                 <input
@@ -891,7 +891,7 @@ export function MonthlySpotlightEditor({ content, onSave, isSaving }: EditorProp
                   className={inputCls}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Author / Series *</label>
                   <input
@@ -912,7 +912,7 @@ export function MonthlySpotlightEditor({ content, onSave, isSaving }: EditorProp
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Opens Book Page</label>
                   <select
@@ -941,7 +941,7 @@ export function MonthlySpotlightEditor({ content, onSave, isSaving }: EditorProp
 
               <div>
                 <label className={labelCls}>Card Color</label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {(Object.keys(MONTHLY_THEMES) as MonthlyThemeId[]).map((tid) => {
                     const preset = MONTHLY_THEMES[tid]
                     return (
@@ -1102,7 +1102,7 @@ export function LibraryCatalogEditor({ content, onSave, isSaving }: EditorProps)
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <form
           onSubmit={handleSaveLibraryHeading}
-          className="lg:col-span-8 bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-end gap-3"
+          className="lg:col-span-8 bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-end gap-3"
         >
           <div className="flex-1 w-full">
             <label className={labelCls}>Homepage Section Title</label>
@@ -1125,7 +1125,7 @@ export function LibraryCatalogEditor({ content, onSave, isSaving }: EditorProps)
           <button
             type="submit"
             disabled={isSaving}
-            className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-medium shrink-0"
+            className="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-medium shrink-0"
           >
             Save Title
           </button>
@@ -1230,25 +1230,25 @@ export function LibraryCatalogEditor({ content, onSave, isSaving }: EditorProps)
 
       {/* Add / Edit Book Modal */}
       {editingBook && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
           <form
             onSubmit={handleSaveBook}
             className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200 shadow-2xl"
           >
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
-              <h3 className="text-lg font-semibold text-slate-900">
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <h3 className="text-lg font-semibold text-slate-900 truncate pr-2">
                 {isNew ? 'Add New Book' : `Edit Book: ${editingBook.title}`}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingBook(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-4 flex-1">
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Book Title *</label>
@@ -1527,25 +1527,25 @@ export function ArticlesEditor({ content, onSave, isSaving }: EditorProps) {
 
       {/* Article Editor Modal */}
       {editingArticle && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
           <form
             onSubmit={handleSave}
             className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200 shadow-2xl"
           >
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
-              <h3 className="text-lg font-semibold text-slate-900">
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <h3 className="text-lg font-semibold text-slate-900 truncate pr-2">
                 {isNew ? 'Write New Article' : `Edit Article: ${editingArticle.title}`}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingArticle(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-4 flex-1">
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
               <div>
                 <label className={labelCls}>Headline *</label>
                 <input
@@ -1557,7 +1557,7 @@ export function ArticlesEditor({ content, onSave, isSaving }: EditorProps) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className={labelCls}>Author *</label>
                   <input
@@ -1755,9 +1755,9 @@ export function EventsAndPopupEditor({
           {content.events.map((ev) => (
             <div
               key={ev.id}
-              className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between gap-4"
+              className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-4"
             >
-              <div className="flex gap-4">
+              <div className="flex flex-col min-[400px]:flex-row gap-4">
                 <div className="w-24 h-24 rounded-lg overflow-hidden shrink-0 bg-slate-100 border border-slate-200">
                   <img src={ev.image} alt={ev.title} className="w-full h-full object-cover" />
                 </div>
@@ -1890,25 +1890,25 @@ export function EventsAndPopupEditor({
 
       {/* Event Modal */}
       {editingEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
           <form
             onSubmit={handleSaveEvent}
             className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200 shadow-2xl"
           >
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
-              <h3 className="text-lg font-semibold text-slate-900">
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <h3 className="text-lg font-semibold text-slate-900 truncate pr-2">
                 {isNew ? 'Add New Event' : `Edit Event: ${editingEvent.title}`}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingEvent(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-4 flex-1">
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
               <div>
                 <label className={labelCls}>Event Title *</label>
                 <input

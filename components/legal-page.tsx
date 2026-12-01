@@ -12,8 +12,8 @@ export function LegalPage({ title, lastUpdated, children }: LegalPageProps) {
   return (
     <main className="min-h-screen bg-background">
       <Header />
-      <article className="mx-auto max-w-3xl px-6 py-16 lg:px-8 lg:py-24">
-        <header className="mb-12 border-b border-border pb-8">
+      <article className="mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-16 lg:px-8 lg:py-24">
+        <header className="mb-8 sm:mb-12 border-b border-border pb-6 sm:pb-8">
           <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground md:text-4xl">
             {title}
           </h1>

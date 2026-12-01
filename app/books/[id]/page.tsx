@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, use } from 'react'
+import React, { useState, useEffect, use } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Header } from '@/components/header'
@@ -59,6 +59,20 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
   const [showPreviewModal, setShowPreviewModal] = useState(false)
   const [showCheckoutModal, setShowCheckoutModal] = useState(false)
   const [checkoutFormat, setCheckoutFormat] = useState<'paperback' | 'ebook'>('paperback')
+
+  useEffect(() => {
+    if (!showPreviewModal) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowPreviewModal(false)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [showPreviewModal])
 
   // Reviews State
   const [reviews, setReviews] = useState<Review[]>([
@@ -163,9 +177,9 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="fixed top-20 right-6 z-50 bg-primary text-primary-foreground px-5 py-3 rounded-lg shadow-xl border border-primary/20 flex items-center gap-3 text-xs font-semibold"
+            className="fixed top-20 left-4 right-4 sm:left-auto sm:right-6 z-50 bg-primary text-primary-foreground px-4 sm:px-5 py-3 rounded-lg shadow-xl border border-primary/20 flex items-center gap-3 text-xs font-semibold"
           >
-            <Sparkles className="w-4 h-4 text-accent" />
+            <Sparkles className="w-4 h-4 text-accent shrink-0" />
             <span>{toastMessage}</span>
           </motion.div>
         )}
@@ -173,26 +187,26 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
 
       {/* Breadcrumb Navigation */}
       <nav className="border-b border-border/40 bg-secondary/10 py-3">
-        <div className="mx-auto max-w-[1280px] px-6 flex items-center gap-2 text-xs text-muted-foreground font-serif">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-muted-foreground font-serif">
           <Link href="/" className="hover:text-primary transition-colors">Home</Link>
-          <ChevronRight className="w-3 h-3 text-muted-foreground/50" />
+          <ChevronRight className="w-3 h-3 text-muted-foreground/50 shrink-0" />
           <Link href="/books/all" className="hover:text-primary transition-colors">Books</Link>
-          <ChevronRight className="w-3 h-3 text-muted-foreground/50" />
+          <ChevronRight className="w-3 h-3 text-muted-foreground/50 shrink-0" />
           <Link href={`/books/categories`} className="hover:text-primary transition-colors">{book.category}</Link>
-          <ChevronRight className="w-3 h-3 text-muted-foreground/50" />
-          <span className="text-foreground font-semibold truncate max-w-[200px] sm:max-w-none">{book.title}</span>
+          <ChevronRight className="w-3 h-3 text-muted-foreground/50 shrink-0" />
+          <span className="text-foreground font-semibold truncate max-w-[180px] sm:max-w-none">{book.title}</span>
         </div>
       </nav>
 
       {/* Main Product Header & Details Section */}
-      <section className="py-10 md:py-16 bg-background">
-        <div className="mx-auto max-w-[1280px] px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+      <section className="py-8 sm:py-10 md:py-16 bg-background">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
             
             {/* LEFT COLUMN: Large Book Cover & Quick Meta Actions */}
             <div className="lg:col-span-4 flex flex-col items-center">
               {/* Book Cover Frame */}
-              <div className="w-full max-w-[340px] aspect-[2/3] relative rounded-lg bg-gradient-to-br from-secondary/30 to-background border border-border/50 p-4 shadow-xl overflow-hidden group">
+              <div className="w-full max-w-[280px] sm:max-w-[340px] aspect-[2/3] relative rounded-lg bg-gradient-to-br from-secondary/30 to-background border border-border/50 p-3 sm:p-4 shadow-xl overflow-hidden group">
                 <img
                   src={book.image}
                   alt={book.title}
@@ -210,7 +224,7 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
               </div>
 
               {/* Action Buttons under image */}
-              <div className="w-full max-w-[340px] mt-6 space-y-2.5">
+              <div className="w-full max-w-[280px] sm:max-w-[340px] mt-5 sm:mt-6 space-y-2.5">
                 <button
                   onClick={handleShare}
                   className="w-full py-2.5 px-4 rounded-md border border-border/70 hover:bg-secondary/20 flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all"
@@ -225,7 +239,7 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
               </div>
 
               {/* Average Rating Bar */}
-              <div className="w-full max-w-[340px] mt-6 p-4 rounded-lg bg-secondary/15 border border-border/30 flex items-center justify-between">
+              <div className="w-full max-w-[280px] sm:max-w-[340px] mt-4 sm:mt-6 p-4 rounded-lg bg-secondary/15 border border-border/30 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-1 text-amber-500">
                     {[...Array(5)].map((_, i) => (
@@ -382,28 +396,32 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
                           <span className="text-xs text-muted-foreground font-medium px-2">Quantity</span>
                           <div className="flex items-center gap-2">
                             <button
+                              type="button"
                               onClick={(e) => {
                                 e.stopPropagation()
                                 setPaperQuantity(Math.max(1, paperQuantity - 1))
                               }}
-                              className="w-7 h-7 rounded border border-border flex items-center justify-center text-xs font-bold hover:bg-secondary"
+                              aria-label="Decrease quantity"
+                              className="w-9 h-9 sm:w-7 sm:h-7 rounded border border-border flex items-center justify-center text-xs font-bold hover:bg-secondary"
                             >
-                              <Minus className="w-3 h-3" />
+                              <Minus className="w-3.5 h-3.5" />
                             </button>
-                            <span className="text-xs font-bold text-foreground w-6 text-center">{paperQuantity}</span>
+                            <span className="text-sm sm:text-xs font-bold text-foreground w-7 text-center">{paperQuantity}</span>
                             <button
+                              type="button"
                               onClick={(e) => {
                                 e.stopPropagation()
                                 setPaperQuantity(paperQuantity + 1)
                               }}
-                              className="w-7 h-7 rounded border border-border flex items-center justify-center text-xs font-bold hover:bg-secondary"
+                              aria-label="Increase quantity"
+                              className="w-9 h-9 sm:w-7 sm:h-7 rounded border border-border flex items-center justify-center text-xs font-bold hover:bg-secondary"
                             >
-                              <Plus className="w-3 h-3" />
+                              <Plus className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
                           <Button
                             onClick={(e) => {
                               e.stopPropagation()
@@ -436,10 +454,10 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
                   <h3 className="font-serif text-xl font-bold text-foreground mb-4">
                     About This Volume & Synopsis
                   </h3>
-                  <p className="text-sm text-muted-foreground font-serif leading-relaxed text-justify space-y-4">
+                  <p className="text-sm text-muted-foreground font-serif leading-relaxed text-left sm:text-justify space-y-4">
                     {book.description}
                   </p>
-                  <p className="text-sm text-muted-foreground font-serif leading-relaxed mt-4 text-justify">
+                  <p className="text-sm text-muted-foreground font-serif leading-relaxed mt-4 text-left sm:text-justify">
                     Crafted specifically to encourage deep meditation and spiritual clarity, this volume unites rigorous historical confession with warm, accessible prose for modern readers.
                   </p>
                 </div>
@@ -477,12 +495,12 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
       </section>
 
       {/* SECTION: READER REVIEWS */}
-      <section className="py-14 bg-secondary/10 border-t border-border/40">
-        <div className="mx-auto max-w-[1280px] px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <section className="py-10 sm:py-14 bg-secondary/10 border-t border-border/40">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
             
             {/* Interactive Review Form ("Share Your Thoughts") */}
-            <div className="lg:col-span-5 bg-background p-6 md:p-8 rounded-xl border border-border shadow-sm">
+            <div className="lg:col-span-5 bg-background p-5 sm:p-6 md:p-8 rounded-xl border border-border shadow-sm">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-full bg-accent/10 text-accent flex items-center justify-center font-bold">
                   ✍️
@@ -532,7 +550,7 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
                       placeholder="e.g. Samuel Calvin"
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
-                      className="text-xs bg-muted/20"
+                      className="text-base sm:text-xs bg-muted/20"
                       required
                     />
                   </div>
@@ -546,7 +564,7 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
                       placeholder="Write your honest review of this book..."
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
-                      className="w-full text-xs p-3 rounded-md bg-muted/20 border border-border focus:outline-none focus:border-accent font-serif"
+                      className="w-full text-base sm:text-xs p-3 rounded-md bg-muted/20 border border-border focus:outline-none focus:border-accent font-serif"
                       required
                     />
                   </div>
@@ -609,9 +627,9 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
       </section>
 
       {/* SECTION: RELATED BOOKS */}
-      <section className="py-16 bg-background border-t border-border/40">
-        <div className="mx-auto max-w-[1280px] px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 pb-4 border-b border-border/30 gap-4">
+      <section className="py-12 sm:py-16 bg-background border-t border-border/40">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-10 pb-4 border-b border-border/30 gap-4">
             <div>
               <span className="text-[10px] uppercase tracking-widest font-extrabold text-accent block mb-1">
                 Curated Recommendations
@@ -629,7 +647,7 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
           </div>
 
           {/* Related Books Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6 lg:gap-8">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
             {relatedBooks.map((relBook) => (
               <Link
                 key={relBook.id}
@@ -670,51 +688,70 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
       {/* SAMPLE E-BOOK PREVIEW MODAL */}
       <AnimatePresence>
         {showPreviewModal && (
-          <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-hidden">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Sample preview"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowPreviewModal(false)
+            }}
+            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden"
+          >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-background border border-border rounded-2xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden my-auto"
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="bg-background border border-border rounded-t-3xl sm:rounded-2xl shadow-2xl max-w-2xl w-full max-h-[88dvh] sm:max-h-[88vh] flex flex-col overflow-hidden"
             >
-              <div className="p-4 sm:p-5 border-b border-border/60 flex items-center justify-between bg-secondary/20 shrink-0">
-                <div>
+              <div className="p-4 sm:p-5 border-b border-border/60 flex items-center justify-between gap-3 bg-secondary/20 shrink-0">
+                <div className="min-w-0">
                   <span className="text-[10px] uppercase tracking-widest font-extrabold text-accent">Sample Excerpt</span>
-                  <h3 className="font-serif text-base sm:text-lg font-bold text-foreground line-clamp-1">{book.title}</h3>
+                  <h3 className="font-serif text-base sm:text-lg font-bold text-foreground truncate">{book.title}</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowPreviewModal(false)}
                   aria-label="Close modal"
-                  className="w-8 h-8 rounded-full bg-secondary hover:bg-secondary/80 text-foreground flex items-center justify-center text-sm font-bold transition-all border border-border"
+                  className="w-10 h-10 rounded-full bg-white hover:bg-secondary text-foreground flex items-center justify-center text-sm font-bold transition-all border border-border shadow-sm shrink-0"
                 >
                   ✕
                 </button>
               </div>
 
-              <div className="p-6 md:p-8 overflow-y-auto space-y-4 font-serif text-sm leading-relaxed text-justify text-foreground/90">
+              <div className="p-5 sm:p-6 md:p-8 overflow-y-auto overscroll-contain space-y-4 font-serif text-sm leading-relaxed text-left sm:text-justify text-foreground/90 flex-1">
                 <p className="first-letter:text-4xl first-letter:font-bold first-letter:font-serif first-letter:float-left first-letter:mr-3 first-letter:text-accent">
                   {book.description}
                 </p>
                 <p>
                   CHAPTER 1: THE MAJESTY OF SOVEREIGN FAITH
                 </p>
-                <p className="text-muted-foreground text-xs italic">
+                <p className="text-muted-foreground text-xs sm:text-sm italic">
                   {book.sampleExcerpt || '"To know God in truth is to rest in His eternal decree. When the heart recognizes that salvation is completely of grace, anxiety dissipates into pure worship..."'}
                 </p>
               </div>
 
-              <div className="p-4 border-t border-border/60 bg-secondary/10 flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Previewing Chapter 1</span>
-                <Button
-                  onClick={() => {
-                    setShowPreviewModal(false)
-                    handleAddToCart('ebook')
-                  }}
-                  className="text-xs font-bold uppercase tracking-wider bg-accent text-accent-foreground hover:bg-accent/90"
-                >
-                  Buy Full E-book ({formatNPR(ebookPrice)})
-                </Button>
+              <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-border/60 bg-secondary/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0">
+                <span className="text-xs text-muted-foreground text-center sm:text-left">Previewing Chapter 1</span>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowPreviewModal(false)}
+                    className="min-h-[42px] text-xs font-bold uppercase tracking-wider"
+                  >
+                    Close
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setShowPreviewModal(false)
+                      handleAddToCart('ebook')
+                    }}
+                    className="min-h-[44px] text-xs font-bold uppercase tracking-wider bg-accent text-accent-foreground hover:bg-accent/90"
+                  >
+                    Buy Full E-book ({formatNPR(ebookPrice)})
+                  </Button>
+                </div>
               </div>
             </motion.div>
           </div>

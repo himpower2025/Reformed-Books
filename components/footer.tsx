@@ -6,9 +6,9 @@ export function Footer() {
 
   return (
     <footer className="border-t border-border bg-white text-foreground">
-      <div className="mx-auto max-w-[1600px] px-6 py-16 md:px-12 lg:px-16">
+      <div className="mx-auto max-w-[1600px] px-4 sm:px-6 py-12 sm:py-16 md:px-12 lg:px-16">
         {/* Footer Content */}
-        <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-4 mb-16">
+        <div className="grid grid-cols-1 gap-8 sm:gap-12 sm:grid-cols-2 lg:grid-cols-4 mb-10 sm:mb-16">
           {/* Brand */}
           <div>
             <div className="mb-6">

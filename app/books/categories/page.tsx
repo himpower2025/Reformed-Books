@@ -76,8 +76,8 @@ export default function BookCategoriesPage() {
       <Header />
 
       {/* Hero Header */}
-      <section className="py-16 bg-secondary/15 border-b border-border/40 relative">
-        <div className="mx-auto max-w-[1200px] px-6 text-center">
+      <section className="py-12 sm:py-16 bg-secondary/15 border-b border-border/40 relative">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 text-center">
           <span className="text-[10px] uppercase tracking-widest font-bold text-accent mb-2.5 block">Explore by Theme</span>
           <h1 className="font-serif text-3xl md:text-5xl font-extrabold tracking-tight text-foreground mb-4">
             Book Categories
@@ -89,9 +89,9 @@ export default function BookCategoriesPage() {
       </section>
 
       {/* Categories Showcase */}
-      <section className="py-16 flex-grow bg-background">
-        <div className="mx-auto max-w-[1200px] px-6">
-          <div className="space-y-16">
+      <section className="py-12 sm:py-16 flex-grow bg-background">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+          <div className="space-y-12 sm:space-y-16">
             {categoryMetas.map((cat, idx) => {
               const IconComponent = cat.icon;
               const associatedBooks = booksList.filter(b => b.category.toLowerCase() === cat.name.toLowerCase());
@@ -128,7 +128,7 @@ export default function BookCategoriesPage() {
                   </div>
 
                   {/* Horizontal list of books inside this category */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
+                  <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-6">
                     {associatedBooks.map((book) => (
                       <div key={book.id} className="group relative">
                         <Link href={`/books/${book.id}`} className="block">

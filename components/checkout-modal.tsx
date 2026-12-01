@@ -66,6 +66,7 @@ export function CheckoutModal({
   const [isProcessing, setIsProcessing] = useState(false)
   const [orderCompleted, setOrderCompleted] = useState(false)
   const [orderId, setOrderId] = useState('')
+  const [formError, setFormError] = useState('')
 
   useEffect(() => {
     setBankConfig(getStoredBankConfig())
@@ -80,6 +81,20 @@ export function CheckoutModal({
     window.addEventListener(ADMIN_BANK_EVENT, handleBankUpdate)
     return () => window.removeEventListener(ADMIN_BANK_EVENT, handleBankUpdate)
   }, [])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isProcessing) onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isOpen, isProcessing, onClose])
 
   if (!isOpen) return null
 
@@ -115,19 +130,20 @@ export function CheckoutModal({
   // Submit Order / Process Payment
   const handleSubmitOrder = (e: React.FormEvent) => {
     e.preventDefault()
+    setFormError('')
     
     if (!buyerName || !buyerEmail) {
-      alert('Please fill in your name and email address.')
+      setFormError('Please fill in your name and email address.')
       return
     }
 
     if (format === 'paperback' && !shippingAddress) {
-      alert('Please provide a valid shipping address for physical delivery.')
+      setFormError('Please provide a valid shipping address for physical delivery.')
       return
     }
 
     if (!depositorName) {
-      alert('Please enter the Depositor Name for bank transfer verification.')
+      setFormError('Please enter the Depositor Name for bank transfer verification.')
       return
     }
 
@@ -170,24 +186,32 @@ export function CheckoutModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-950/75 backdrop-blur-md overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Checkout"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isProcessing) onClose()
+      }}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6 bg-slate-950/75 backdrop-blur-md overflow-hidden"
+    >
       <motion.div
-        initial={{ scale: 0.95, opacity: 0 }}
+        initial={{ scale: 0.96, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.95, opacity: 0 }}
-        className="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full max-h-[92vh] sm:max-h-[88vh] border border-border shadow-2xl relative overflow-hidden flex flex-col my-auto"
+        exit={{ scale: 0.96, opacity: 0 }}
+        className="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[90dvh] sm:max-h-[88vh] border border-border shadow-2xl relative overflow-hidden flex flex-col"
       >
         {/* Header Bar - Always Visible Sticky Header */}
         <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-4 sm:p-5 text-white relative flex items-center justify-between border-b border-amber-500/20 shrink-0 z-20 shadow-sm">
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-300 shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[9px] sm:text-[10px] uppercase tracking-widest text-amber-300 font-extrabold block">
                 Secure Checkout Gateway
               </span>
-              <h2 className="font-serif text-base sm:text-lg md:text-xl font-bold text-white line-clamp-1">
+              <h2 className="font-serif text-base sm:text-lg md:text-xl font-bold text-white truncate">
                 Reformed Books House Order
               </h2>
             </div>
@@ -197,7 +221,7 @@ export function CheckoutModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition-all shrink-0 border border-white/10 ml-2"
+            className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 active:scale-95 text-white flex items-center justify-center transition-all shrink-0 border border-white/15 ml-2"
           >
             <X className="w-5 h-5" />
           </button>
@@ -278,29 +302,42 @@ export function CheckoutModal({
           </div>
         ) : (
           /* CHECKOUT FORM */
-          <form onSubmit={handleSubmitOrder} className="p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6 overflow-y-auto flex-1">
-            
+          <form onSubmit={handleSubmitOrder} className="p-4 sm:p-6 md:p-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-5 sm:space-y-6 overflow-y-auto overscroll-contain flex-1">
+            {formError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs font-medium flex items-center justify-between gap-2">
+                <span>{formError}</span>
+                <button
+                  type="button"
+                  onClick={() => setFormError('')}
+                  className="text-rose-600 hover:text-rose-900 shrink-0"
+                  aria-label="Dismiss error"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
             {/* Item Preview */}
-            <div className="flex items-center gap-4 p-4 rounded-2xl bg-secondary/30 border border-border/60">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-2xl bg-secondary/30 border border-border/60">
               <img
                 src={book.image}
                 alt={book.title}
-                className="w-14 h-20 object-cover rounded shadow border border-border"
+                className="w-12 h-18 sm:w-14 sm:h-20 object-cover rounded shadow border border-border shrink-0"
               />
               <div className="flex-1 min-w-0">
-                <span className="text-[10px] uppercase font-mono bg-primary/10 text-primary font-bold px-2 py-0.5 rounded">
+                <span className="text-[10px] uppercase font-mono bg-primary/10 text-primary font-bold px-2 py-0.5 rounded inline-block">
                   {format === 'paperback' ? 'Paperback Physical Book' : 'Instant E-Book'}
                 </span>
                 <h4 className="font-serif text-sm font-bold text-foreground truncate mt-1">
                   {book.title}
                 </h4>
-                <p className="text-xs text-muted-foreground font-serif">
+                <p className="text-xs text-muted-foreground font-serif truncate">
                   by {book.author} • Qty: {quantity}
                 </p>
               </div>
-              <div className="text-right font-mono">
-                <span className="text-xs text-muted-foreground block">Total</span>
-                <span className="text-lg font-black text-primary">{formatNPR(totalAmount)}</span>
+              <div className="w-full sm:w-auto flex sm:block items-center justify-between pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40 text-right font-mono shrink-0">
+                <span className="text-xs text-muted-foreground sm:block">Total</span>
+                <span className="text-base sm:text-lg font-black text-primary">{formatNPR(totalAmount)}</span>
               </div>
             </div>
 
@@ -321,7 +358,7 @@ export function CheckoutModal({
                     placeholder="John Doe"
                     value={buyerName}
                     onChange={(e) => setBuyerName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-border rounded-xl text-xs font-serif text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3.5 py-2.5 bg-white border border-border rounded-xl text-base sm:text-xs font-serif text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -335,7 +372,7 @@ export function CheckoutModal({
                     placeholder="your.email@domain.com"
                     value={buyerEmail}
                     onChange={(e) => setBuyerEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-border rounded-xl text-xs font-serif text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3.5 py-2.5 bg-white border border-border rounded-xl text-base sm:text-xs font-serif text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -351,7 +388,7 @@ export function CheckoutModal({
                     placeholder="Full street address, city, state, zip code"
                     value={shippingAddress}
                     onChange={(e) => setShippingAddress(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-border rounded-xl text-xs font-serif text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3.5 py-2.5 bg-white border border-border rounded-xl text-base sm:text-xs font-serif text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
               )}
@@ -363,19 +400,19 @@ export function CheckoutModal({
                 <span>2.</span> Select Payment Method
               </h3>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* TAB 1: BANK QR / SANIMA TRANSFER */}
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('qr')}
-                  className={`p-4 rounded-2xl border-2 transition-all text-left flex flex-col justify-between ${
+                  className={`p-3.5 sm:p-4 rounded-2xl border-2 transition-all text-left flex flex-col justify-between ${
                     paymentMethod === 'qr'
                       ? 'border-primary bg-primary/5 shadow-sm'
                       : 'border-border/60 hover:border-primary/40 bg-white'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <QrCode className={`w-5 h-5 ${paymentMethod === 'qr' ? 'text-primary' : 'text-muted-foreground'}`} />
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                    <QrCode className={`w-5 h-5 shrink-0 ${paymentMethod === 'qr' ? 'text-primary' : 'text-muted-foreground'}`} />
                     <span className="text-[9px] font-mono bg-amber-500/20 text-amber-800 font-bold px-2 py-0.5 rounded">
                       Fonepay / Sanima Bank
                     </span>
@@ -392,14 +429,14 @@ export function CheckoutModal({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('esewa')}
-                  className={`p-4 rounded-2xl border-2 transition-all text-left flex flex-col justify-between ${
+                  className={`p-3.5 sm:p-4 rounded-2xl border-2 transition-all text-left flex flex-col justify-between ${
                     paymentMethod === 'esewa'
                       ? 'border-emerald-600 bg-emerald-50 shadow-sm'
                       : 'border-border/60 hover:border-emerald-500/40 bg-white'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <Smartphone className={`w-5 h-5 ${paymentMethod === 'esewa' ? 'text-emerald-600' : 'text-muted-foreground'}`} />
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                    <Smartphone className={`w-5 h-5 shrink-0 ${paymentMethod === 'esewa' ? 'text-emerald-600' : 'text-muted-foreground'}`} />
                     <span className="text-[9px] font-mono bg-emerald-500/20 text-emerald-800 font-bold px-2 py-0.5 rounded">
                       eSewa / Khalti
                     </span>
@@ -419,26 +456,26 @@ export function CheckoutModal({
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="p-5 rounded-2xl bg-emerald-500/5 border border-emerald-500/30 space-y-4"
+                  className="p-4 sm:p-5 rounded-2xl bg-emerald-500/5 border border-emerald-500/30 space-y-4"
                 >
-                  <div className="p-4 rounded-xl bg-white border border-emerald-200 space-y-3">
-                    <div className="flex items-center justify-between border-b border-emerald-100 pb-2">
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-emerald-200 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 pb-2">
                       <span className="font-extrabold text-xs text-emerald-950 flex items-center gap-1.5">
-                        <Smartphone className="w-4 h-4 text-emerald-600" /> Nepal Digital Wallet (eSewa / Khalti ID)
+                        <Smartphone className="w-4 h-4 text-emerald-600 shrink-0" /> Nepal Digital Wallet (eSewa / Khalti)
                       </span>
-                      <span className="text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded shrink-0">
                         {formatNPR(totalAmount)}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-mono">
                       <div className="p-2.5 bg-emerald-50/80 rounded-lg border border-emerald-200">
                         <span className="text-[10px] text-emerald-700 block font-sans font-bold">eSewa Wallet ID</span>
-                        <span className="font-bold text-foreground">{bankConfig.esewaNumber}</span>
+                        <span className="font-bold text-foreground break-all">{bankConfig.esewaNumber}</span>
                       </div>
                       <div className="p-2.5 bg-purple-50/80 rounded-lg border border-purple-200">
                         <span className="text-[10px] text-purple-700 block font-sans font-bold">Khalti Wallet ID</span>
-                        <span className="font-bold text-foreground">{bankConfig.khaltiNumber}</span>
+                        <span className="font-bold text-foreground break-all">{bankConfig.khaltiNumber}</span>
                       </div>
                     </div>
 
@@ -457,7 +494,7 @@ export function CheckoutModal({
                       placeholder="e.g. Ram Shrestha / 9801234567"
                       value={depositorName}
                       onChange={(e) => setDepositorName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-white border border-border rounded-xl text-xs font-serif text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-3.5 py-2.5 bg-white border border-border rounded-xl text-base sm:text-xs font-serif text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                   </div>
                 </motion.div>
@@ -466,12 +503,12 @@ export function CheckoutModal({
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="p-5 rounded-2xl bg-amber-500/5 border border-amber-500/30 space-y-4"
+                  className="p-4 sm:p-5 rounded-2xl bg-amber-500/5 border border-amber-500/30 space-y-4"
                 >
                   {/* Fonepay Official Merchant QR Card */}
-                  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-md flex flex-col sm:flex-row items-center gap-6">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-md flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
                     {/* Fonepay QR Poster */}
-                    <div className="bg-white p-3 rounded-2xl border-2 border-red-500/20 shadow-sm flex flex-col items-center text-center shrink-0 w-44">
+                    <div className="bg-white p-3 rounded-2xl border-2 border-red-500/20 shadow-sm flex flex-col items-center text-center shrink-0 w-full max-w-[190px] sm:w-44">
                       <div className="flex items-center justify-center gap-1 mb-1">
                         <span className="text-[9px] text-slate-500 font-sans">We Accept</span>
                         <span className="font-extrabold text-red-600 text-xs tracking-tighter font-sans">fone<span className="text-slate-900">pay</span></span>
@@ -512,12 +549,12 @@ export function CheckoutModal({
                       <div className="space-y-1 bg-slate-900 text-white p-3 rounded-xl font-mono text-xs">
                         <span className="text-[10px] text-amber-300 block font-sans uppercase font-bold">Account Holder</span>
                         <div className="font-bold text-amber-100 text-xs tracking-wide">{bankConfig.accountName}</div>
-                        <div className="flex items-center justify-between pt-1 border-t border-slate-800 mt-1">
-                          <span className="text-white font-extrabold tracking-wider text-sm">{bankConfig.accountNumber}</span>
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800 mt-1">
+                          <span className="text-white font-extrabold tracking-wider text-xs sm:text-sm break-all">{bankConfig.accountNumber}</span>
                           <button
                             type="button"
                             onClick={handleCopyAccount}
-                            className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded text-[10px] font-bold flex items-center gap-1 font-sans transition-colors"
+                            className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded text-[10px] font-bold flex items-center gap-1 font-sans transition-colors shrink-0"
                           >
                             {copiedAccount ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                             <span>{copiedAccount ? 'Copied' : 'Copy A/C'}</span>
@@ -541,7 +578,7 @@ export function CheckoutModal({
                       placeholder="e.g. John Doe / Account Holder Name"
                       value={depositorName}
                       onChange={(e) => setDepositorName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-white border border-border rounded-xl text-xs font-serif text-foreground focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-3.5 py-2.5 bg-white border border-border rounded-xl text-base sm:text-xs font-serif text-foreground focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>
                 </motion.div>
@@ -549,11 +586,11 @@ export function CheckoutModal({
             </div>
 
             {/* Submit CTA */}
-            <div className="pt-3">
+            <div className="pt-2 space-y-2.5">
               <button
                 type="submit"
                 disabled={isProcessing}
-                className="w-full py-4 bg-primary text-primary-foreground font-serif text-xs font-bold uppercase tracking-wider rounded-2xl hover:bg-primary/90 transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full min-h-[48px] py-3.5 bg-primary text-primary-foreground font-serif text-xs font-bold uppercase tracking-wider rounded-2xl hover:bg-primary/90 transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {isProcessing ? (
                   <>
@@ -572,9 +609,18 @@ export function CheckoutModal({
                 )}
               </button>
 
-              <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground mt-3 font-serif">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isProcessing}
+                className="w-full min-h-[42px] py-2.5 bg-secondary/50 hover:bg-secondary text-foreground font-sans text-xs font-semibold rounded-xl transition-colors disabled:opacity-50"
+              >
+                Cancel &amp; Return
+              </button>
+
+              <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground pt-1 font-serif">
                 <Lock className="w-3 h-3 text-emerald-600" />
-                <span>256-Bit SSL Encrypted & PCI-DSS Certified Checkout</span>
+                <span>256-Bit SSL Encrypted &amp; PCI-DSS Certified Checkout</span>
               </div>
             </div>
 

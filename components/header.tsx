@@ -158,28 +158,28 @@ export function Header() {
   return (
     <>
       {/* Radiant Top Announcement Bar */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-amber-100/90 py-2 px-4 text-xs text-center font-serif font-medium flex items-center justify-center gap-2 shadow-sm relative z-50 border-b border-amber-500/20">
-        <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 text-[10px] font-extrabold uppercase tracking-widest">
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-amber-100/90 py-2 px-3 sm:px-4 text-[11px] sm:text-xs text-center font-serif font-medium flex flex-wrap items-center justify-center gap-x-2 gap-y-1 shadow-sm relative z-50 border-b border-amber-500/20">
+        <span className="inline-block px-2 sm:px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 text-[10px] font-extrabold uppercase tracking-widest shrink-0">
           ✨ {content.homeSections.announcementBadge}
         </span>
         <span className="hidden sm:inline">{content.homeSections.announcementText}</span>
-        <span>{content.homeSections.announcementSubtext}</span>
-        <Link href={content.homeSections.announcementLinkHref || '/books/all'} className="underline font-bold text-amber-200 hover:text-white transition-colors ml-2">
+        <span className="line-clamp-1">{content.homeSections.announcementSubtext}</span>
+        <Link href={content.homeSections.announcementLinkHref || '/books/all'} className="underline font-bold text-amber-200 hover:text-white transition-colors sm:ml-1 shrink-0">
           {content.homeSections.announcementLinkText}
         </Link>
       </div>
 
       <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-background/90 border-b border-border/60 shadow-sm transition-all">
-        <nav className="mx-auto max-w-[1600px] px-6 py-4 md:px-12 lg:px-16">
-          <div className="flex items-center justify-between">
+        <nav className="mx-auto max-w-[1600px] px-4 sm:px-6 py-3 sm:py-4 md:px-12 lg:px-16">
+          <div className="flex items-center justify-between gap-2">
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-3.5 group">
+            <Link href="/" className="flex items-center gap-2.5 sm:gap-3.5 group min-w-0">
               <AdaptiveLogo />
-              <div className="flex flex-col items-start gap-0">
-                <div className="text-base tracking-wider font-serif font-black text-primary leading-tight group-hover:text-accent transition-colors">
+              <div className="flex flex-col items-start gap-0 min-w-0">
+                <div className="text-sm sm:text-base tracking-wider font-serif font-black text-primary leading-tight group-hover:text-accent transition-colors truncate">
                   REFORMED
                 </div>
-                <div className="text-[10px] tracking-[0.2em] font-sans font-extrabold text-muted-foreground group-hover:text-primary transition-colors uppercase">
+                <div className="text-[9px] sm:text-[10px] tracking-[0.18em] sm:tracking-[0.2em] font-sans font-extrabold text-muted-foreground group-hover:text-primary transition-colors uppercase truncate">
                   Books House
                 </div>
               </div>
@@ -297,7 +297,7 @@ export function Header() {
                   setAuthTab('signin')
                   setIsAuthOpen(true)
                 }}
-                className="h-10 w-10 text-foreground hover:bg-secondary hover:text-secondary-foreground transition-colors relative"
+                className="h-11 w-11 text-foreground hover:bg-secondary hover:text-secondary-foreground transition-colors relative"
                 aria-label="Account"
               >
                 <User className="h-5 w-5" />
@@ -310,7 +310,8 @@ export function Header() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-10 w-10 md:hidden text-foreground hover:bg-secondary hover:text-secondary-foreground transition-colors"
+                  aria-label="Open menu"
+                  className="h-11 w-11 md:hidden text-foreground hover:bg-secondary hover:text-secondary-foreground transition-colors"
                 >
                   {isOpen ? (
                     <X className="h-5 w-5" />
@@ -319,7 +320,7 @@ export function Header() {
                   )}
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-64 bg-background border-l border-border">
+              <SheetContent side="right" className="w-[85vw] max-w-[320px] bg-background border-l border-border overflow-y-auto p-5 sm:p-6">
                 <div className="mt-8 space-y-6">
                   {isLoggedIn && (
                     <div className="pb-4 border-b border-border/60">
@@ -365,38 +366,40 @@ export function Header() {
                   )}
 
                   <div>
-                    <h3 className="font-serif font-bold mb-3 text-foreground uppercase tracking-wide text-sm">Books</h3>
-                    <div className="space-y-2 pl-4">
-                      <Link href="/books/all" onClick={() => setIsOpen(false)} className="block text-sm text-foreground hover:text-accent transition-colors">
+                    <h3 className="font-serif font-bold mb-2 text-foreground uppercase tracking-wide text-sm">Books</h3>
+                    <div className="space-y-1 pl-3">
+                      <Link href="/books/all" onClick={() => setIsOpen(false)} className="block py-2 text-sm text-foreground hover:text-accent transition-colors">
                         All Books
                       </Link>
-                      <Link href="/books/categories" onClick={() => setIsOpen(false)} className="block text-sm text-foreground hover:text-accent transition-colors">
+                      <Link href="/books/categories" onClick={() => setIsOpen(false)} className="block py-2 text-sm text-foreground hover:text-accent transition-colors">
                         Categories
                       </Link>
                     </div>
                   </div>
                   <div>
-                    <h3 className="font-serif font-bold mb-3 text-foreground uppercase tracking-wide text-sm flex items-center gap-1.5">
-                      <span>🎉</span> EVENT & Special Sales
+                    <h3 className="font-serif font-bold mb-2 text-foreground uppercase tracking-wide text-sm flex items-center gap-1.5">
+                      <span>🎉</span> EVENT &amp; Special Sales
                     </h3>
-                    <div className="space-y-2 pl-4">
-                      <Link href="/events" onClick={() => setIsOpen(false)} className="block text-sm text-foreground hover:text-accent font-bold transition-colors">
+                    <div className="space-y-1 pl-3">
+                      <Link href="/events" onClick={() => setIsOpen(false)} className="block py-2 text-sm text-foreground hover:text-accent font-bold transition-colors">
                         All Special Events
                       </Link>
-                      <Link href="/events" onClick={() => setIsOpen(false)} className="block text-sm text-foreground hover:text-accent transition-colors">
-                        Special Sales & Bundles
+                      <Link href="/events" onClick={() => setIsOpen(false)} className="block py-2 text-sm text-foreground hover:text-accent transition-colors">
+                        Special Sales &amp; Bundles
                       </Link>
-                      <Link href="/events" onClick={() => setIsOpen(false)} className="block text-sm text-foreground hover:text-accent transition-colors">
-                        Book Launch & Exhibitions
+                      <Link href="/events" onClick={() => setIsOpen(false)} className="block py-2 text-sm text-foreground hover:text-accent transition-colors">
+                        Book Launch &amp; Exhibitions
                       </Link>
                     </div>
                   </div>
-                  <Link href="/articles" onClick={() => setIsOpen(false)} className="block text-sm font-medium text-foreground hover:text-accent transition-colors uppercase tracking-wide">
-                    Articles
-                  </Link>
-                  <Link href="/about" onClick={() => setIsOpen(false)} className="block text-sm font-medium text-foreground hover:text-accent transition-colors uppercase tracking-wide">
-                    About Us
-                  </Link>
+                  <div className="space-y-1">
+                    <Link href="/articles" onClick={() => setIsOpen(false)} className="block py-2.5 text-sm font-medium text-foreground hover:text-accent transition-colors uppercase tracking-wide">
+                      Articles
+                    </Link>
+                    <Link href="/about" onClick={() => setIsOpen(false)} className="block py-2.5 text-sm font-medium text-foreground hover:text-accent transition-colors uppercase tracking-wide">
+                      About Us
+                    </Link>
+                  </div>
                   
                   {!isLoggedIn && (
                     <div className="pt-4 border-t border-border">
@@ -420,7 +423,7 @@ export function Header() {
 
       {/* Elegant Editorial Authentication Dialog with high fidelity simulated database logic */}
       <Dialog open={isAuthOpen} onOpenChange={setIsAuthOpen}>
-        <DialogContent className="sm:max-w-[420px] bg-background border border-border shadow-2xl p-6 sm:p-8 rounded-lg">
+        <DialogContent className="w-[calc(100%-1.5rem)] sm:max-w-[420px] max-h-[90vh] overflow-y-auto bg-background border border-border shadow-2xl p-5 sm:p-8 rounded-lg">
           <DialogHeader className="text-center pb-4 border-b border-border/50">
             <div className="mx-auto h-12 w-12 rounded-full bg-accent/10 text-accent flex items-center justify-center mb-4">
               <ShieldCheck className="h-6 w-6" />
@@ -521,7 +524,7 @@ export function Header() {
                       placeholder="you@domain.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="pl-9 h-10 bg-muted/30 focus-visible:ring-accent"
+                      className="pl-9 h-10 text-base sm:text-sm bg-muted/30 focus-visible:ring-accent"
                     />
                   </div>
                 </div>
@@ -539,12 +542,12 @@ export function Header() {
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="pl-9 h-10 bg-muted/30 focus-visible:ring-accent"
+                      className="pl-9 h-10 text-base sm:text-sm bg-muted/30 focus-visible:ring-accent"
                     />
                   </div>
                 </div>
 
-                <Button type="submit" className="w-full h-10 mt-6 font-semibold uppercase text-xs tracking-wider">
+                <Button type="submit" className="w-full h-11 mt-6 font-semibold uppercase text-xs tracking-wider">
                   Log in
                 </Button>
               </form>
@@ -558,7 +561,7 @@ export function Header() {
                     placeholder="John Calvin"
                     value={signupName}
                     onChange={(e) => setSignupName(e.target.value)}
-                    className="h-10 bg-muted/30 focus-visible:ring-accent"
+                    className="h-10 text-base sm:text-sm bg-muted/30 focus-visible:ring-accent"
                   />
                 </div>
 
@@ -572,7 +575,7 @@ export function Header() {
                       placeholder="you@domain.com"
                       value={signupEmail}
                       onChange={(e) => setSignupEmail(e.target.value)}
-                      className="pl-9 h-10 bg-muted/30 focus-visible:ring-accent"
+                      className="pl-9 h-10 text-base sm:text-sm bg-muted/30 focus-visible:ring-accent"
                     />
                   </div>
                 </div>
@@ -587,7 +590,7 @@ export function Header() {
                       placeholder="••••••••"
                       value={signupPassword}
                       onChange={(e) => setSignupPassword(e.target.value)}
-                      className="pl-9 h-10 bg-muted/30 focus-visible:ring-accent"
+                      className="pl-9 h-10 text-base sm:text-sm bg-muted/30 focus-visible:ring-accent"
                     />
                   </div>
                 </div>

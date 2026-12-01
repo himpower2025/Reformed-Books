@@ -681,7 +681,7 @@ export default function AdminPage() {
                   </p>
 
                   {/* 4 Clean Workflow Tiles */}
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
+                  <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
                     <button
                       type="button"
                       onClick={() => {
@@ -884,7 +884,7 @@ export default function AdminPage() {
                       return (
                         <div
                           key={order.id}
-                          className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-6"
+                          className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-5 sm:gap-6"
                         >
                           <div className="space-y-3 flex-1">
                             {/* Clean Inline Metadata Row */}
@@ -931,7 +931,7 @@ export default function AdminPage() {
                                   Customer
                                 </span>
                                 <div className="font-medium text-slate-900">{order.buyerName}</div>
-                                <div className="text-slate-600">{order.buyerEmail}</div>
+                                <div className="text-slate-600 break-all">{order.buyerEmail}</div>
                                 {order.buyerPhone && <div className="text-slate-600">{order.buyerPhone}</div>}
                               </div>
 
@@ -1034,7 +1034,7 @@ export default function AdminPage() {
             {/* TAB 2: BANK QR & PAYMENT GATEWAY SETUP                    */}
             {/* ========================================================= */}
             {activeTab === 'bank' && (
-              <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-6">
+              <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 space-y-6">
                 <div className="pb-4 border-b border-slate-200">
                   <h2 className="text-xl font-semibold text-slate-900">
                     Bank Account, Fonepay QR &amp; Digital Wallets
@@ -1110,7 +1110,7 @@ export default function AdminPage() {
 
                     <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
                       <label className={labelCls}>Fonepay / Bank QR Code Image</label>
-                      <div className="flex items-start gap-4">
+                      <div className="flex flex-col sm:flex-row items-start gap-4">
                         <div className="w-24 h-24 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center p-1">
                           {bankConfig.qrImageUrl ? (
                             <img
@@ -1122,7 +1122,7 @@ export default function AdminPage() {
                             <QrCode className="w-8 h-8 text-slate-300" />
                           )}
                         </div>
-                        <div className="flex-1 space-y-2.5">
+                        <div className="flex-1 w-full space-y-2.5">
                           <input
                             type="text"
                             value={bankConfig.qrImageUrl}
@@ -1329,14 +1329,14 @@ export default function AdminPage() {
       {/* ========================================================= */}
       <AnimatePresence>
         {selectedReceiptOrder && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
             <motion.div
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
             >
-              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
                   <Receipt className="w-5 h-5 text-slate-700" />
                   <h3 className="text-base font-semibold text-slate-900">Official Receipt</h3>
@@ -1350,10 +1350,10 @@ export default function AdminPage() {
                 </button>
               </div>
 
-              <div className="p-6 overflow-y-auto space-y-5 text-sm text-slate-800 flex-1">
+              <div className="p-4 sm:p-6 overflow-y-auto space-y-5 text-sm text-slate-800 flex-1">
                 <div className="text-center border-b border-slate-200 pb-4">
                   <h4 className="text-lg font-semibold text-slate-900">Reformed Books House</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5 break-all">
                     Kathmandu, Nepal · {bankConfig.contactEmail}
                   </p>
                   <div className="mt-2 font-mono text-xs font-semibold text-slate-700">
@@ -1361,11 +1361,11 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                   <div>
                     <span className="text-xs text-slate-500 uppercase font-semibold block">Billed To</span>
                     <div className="font-semibold text-slate-900">{selectedReceiptOrder.buyerName}</div>
-                    <div className="text-slate-600 text-xs">{selectedReceiptOrder.buyerEmail}</div>
+                    <div className="text-slate-600 text-xs break-all">{selectedReceiptOrder.buyerEmail}</div>
                     {selectedReceiptOrder.buyerPhone && (
                       <div className="text-slate-600 text-xs">{selectedReceiptOrder.buyerPhone}</div>
                     )}
@@ -1384,8 +1384,8 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                <div className="border border-slate-200 rounded-xl overflow-hidden">
-                  <table className="w-full text-left text-sm">
+                <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                  <table className="w-full min-w-[380px] text-left text-sm">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                       <tr>
                         <th className="p-3 font-medium">Item</th>
@@ -1429,7 +1429,7 @@ export default function AdminPage() {
                 )}
               </div>
 
-              <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
+              <div className="px-4 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setSelectedReceiptOrder(null)}
@@ -1456,12 +1456,12 @@ export default function AdminPage() {
       {/* ========================================================= */}
       <AnimatePresence>
         {trackingModalOrder && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
             <motion.div
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
-              className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4"
+              className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4"
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2 text-slate-900 font-semibold text-base">
@@ -1527,12 +1527,12 @@ export default function AdminPage() {
       {/* ========================================================= */}
       <AnimatePresence>
         {emailModalOrder && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
             <motion.div
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
-              className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4"
+              className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4"
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2 text-slate-900 font-semibold text-base">

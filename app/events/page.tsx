@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Header } from '@/components/header'
@@ -16,6 +16,20 @@ export default function EventsPage() {
   const [activeModalEvent, setActiveModalEvent] = useState<EventItem | null>(null)
   const [rsvpSuccess, setRsvpSuccess] = useState<boolean>(false)
   const [rsvpEmail, setRsvpEmail] = useState<string>('')
+
+  useEffect(() => {
+    if (!activeModalEvent) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModalEvent(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [activeModalEvent])
 
   const categories = [
     { key: 'all', label: 'All Events' },
@@ -45,25 +59,25 @@ export default function EventsPage() {
       <Header />
 
       {/* Hero Header Banner */}
-      <section className="relative py-20 md:py-28 overflow-hidden bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 text-white border-b border-amber-500/20">
+      <section className="relative py-14 sm:py-20 md:py-28 overflow-hidden bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 text-white border-b border-amber-500/20">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:20px_20px]" />
         
-        <div className="mx-auto max-w-[1280px] px-6 text-center relative z-10">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 text-center relative z-10">
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <span className="text-xs font-extrabold uppercase tracking-[0.25em] text-amber-300 bg-amber-400/10 border border-amber-400/20 px-4 py-1.5 rounded-full inline-flex items-center gap-2 mb-4">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-spin" />
+            <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.2em] sm:tracking-[0.25em] text-amber-300 bg-amber-400/10 border border-amber-400/20 px-3.5 sm:px-4 py-1.5 rounded-full inline-flex items-center gap-2 mb-4">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-spin shrink-0" />
               Reformed Books House Special Events
             </span>
             
-            <h1 className="font-serif text-4xl md:text-6xl font-black tracking-tight text-white mb-6">
+            <h1 className="font-serif text-3xl sm:text-4xl md:text-6xl font-black tracking-tight text-white mb-4 sm:mb-6">
               Special Publisher Events & Promotions
             </h1>
             
-            <p className="text-amber-100/80 max-w-2xl mx-auto font-serif text-base leading-relaxed">
+            <p className="text-amber-100/80 max-w-2xl mx-auto font-serif text-sm sm:text-base leading-relaxed">
               Explore our special book sales, hardcover launch ceremonies, author symposia, and exclusive limited edition press offers.
             </p>
           </motion.div>
@@ -71,18 +85,18 @@ export default function EventsPage() {
       </section>
 
       {/* Events Container */}
-      <section className="py-16 md:py-24 bg-background">
-        <div className="mx-auto max-w-[1400px] px-6 md:px-12">
+      <section className="py-10 sm:py-16 md:py-24 bg-background">
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 md:px-12">
           
           {/* Category Filter Tabs */}
-          <div className="flex flex-wrap items-center justify-center gap-3 mb-16 border-b border-border/60 pb-8">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-10 sm:mb-16 border-b border-border/60 pb-6 sm:pb-8">
             {categories.map((cat) => (
               <button
                 key={cat.key}
                 onClick={() => setSelectedCategory(cat.key)}
-                className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+                className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all ${
                   selectedCategory === cat.key
-                    ? 'bg-primary text-primary-foreground shadow-md scale-105'
+                    ? 'bg-primary text-primary-foreground shadow-md sm:scale-105'
                     : 'bg-white hover:bg-secondary text-foreground/80 border border-border/60'
                 }`}
               >
@@ -104,7 +118,7 @@ export default function EventsPage() {
                   className="bg-white rounded-3xl border border-border/70 shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-0"
                 >
                   {/* Event Image */}
-                  <div className="lg:col-span-5 relative min-h-[300px] lg:min-h-[420px] bg-slate-900">
+                  <div className="lg:col-span-5 relative min-h-[220px] sm:min-h-[300px] lg:min-h-[420px] bg-slate-900">
                     <Image
                       src={event.image}
                       alt={event.title}
@@ -130,9 +144,9 @@ export default function EventsPage() {
                   </div>
 
                   {/* Event Details */}
-                  <div className="lg:col-span-7 p-8 md:p-12 flex flex-col justify-between">
+                  <div className="lg:col-span-7 p-5 sm:p-8 md:p-12 flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center gap-3 text-xs text-muted-foreground font-serif mb-3">
+                      <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-muted-foreground font-serif mb-3">
                         <span className="text-primary font-bold uppercase tracking-wider bg-primary/10 px-2.5 py-0.5 rounded-md">
                           {event.categoryLabel}
                         </span>
@@ -187,10 +201,10 @@ export default function EventsPage() {
                     </div>
 
                     {/* Actions */}
-                    <div className="flex flex-wrap items-center gap-4 pt-4 border-t border-border/50">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-4 border-t border-border/50">
                       <button
                         onClick={() => setActiveModalEvent(event)}
-                        className="px-6 py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-serif text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center gap-2"
+                        className="px-6 py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-serif text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
                       >
                         <Bell className="w-4 h-4" />
                         <span>RSVP & Event Info</span>
@@ -199,7 +213,7 @@ export default function EventsPage() {
                       {event.category === 'special-sale' && (
                         <Link
                           href="/books/all"
-                          className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-serif text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center gap-2"
+                          className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-serif text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
                         >
                           <Gift className="w-4 h-4" />
                           <span>Shop Special Bundles</span>
@@ -218,27 +232,35 @@ export default function EventsPage() {
       {/* Interactive RSVP Modal */}
       <AnimatePresence>
         {activeModalEvent && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-sm overflow-hidden">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Event RSVP"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setActiveModalEvent(null)
+            }}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-sm overflow-hidden"
+          >
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-3xl max-w-lg w-full max-h-[88vh] p-6 sm:p-8 border border-border shadow-2xl relative overflow-y-auto flex flex-col my-auto"
+              exit={{ scale: 0.96, opacity: 0 }}
+              className="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[88dvh] sm:max-h-[88vh] p-5 sm:p-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] border border-border shadow-2xl relative overflow-y-auto overscroll-contain flex flex-col"
             >
               <button
                 type="button"
                 onClick={() => setActiveModalEvent(null)}
                 aria-label="Close modal"
-                className="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 font-bold transition-all flex items-center justify-center border border-slate-200"
+                className="absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-950 font-bold transition-all flex items-center justify-center border border-slate-200 shadow-sm"
               >
                 ✕
               </button>
 
-              <span className="text-[10px] uppercase font-extrabold tracking-widest text-accent bg-accent/10 px-3 py-1 rounded-full inline-block mb-3">
+              <span className="text-[10px] uppercase font-extrabold tracking-widest text-accent bg-accent/10 px-3 py-1 rounded-full inline-block mb-3 self-start">
                 {activeModalEvent.badge}
               </span>
 
-              <h3 className="font-serif text-2xl font-black text-foreground mb-2">
+              <h3 className="font-serif text-xl sm:text-2xl font-black text-foreground mb-2 pr-10">
                 {activeModalEvent.title}
               </h3>
 
@@ -256,7 +278,7 @@ export default function EventsPage() {
                 <form onSubmit={handleRsvpSubmit} className="space-y-4">
                   <div>
                     <label className="block text-xs font-bold uppercase text-foreground mb-1.5">
-                      Enter Email Address for Registration & Exclusive Vouchers:
+                      Enter Email Address for Registration &amp; Exclusive Vouchers:
                     </label>
                     <input
                       type="email"
@@ -264,15 +286,22 @@ export default function EventsPage() {
                       placeholder="your.email@domain.com"
                       value={rsvpEmail}
                       onChange={(e) => setRsvpEmail(e.target.value)}
-                      className="w-full px-4 py-3 bg-secondary/30 border border-border rounded-xl text-xs font-serif text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full px-4 py-3 bg-secondary/30 border border-border rounded-xl text-base sm:text-xs font-serif text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full py-3.5 bg-primary text-primary-foreground font-serif text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-primary/90 transition-all shadow-md"
+                    className="w-full min-h-[46px] py-3.5 bg-primary text-primary-foreground font-serif text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-primary/90 transition-all shadow-md"
                   >
                     Confirm RSVP / Request Special Discount Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModalEvent(null)}
+                    className="w-full min-h-[42px] py-2.5 bg-secondary/60 hover:bg-secondary text-foreground text-xs font-semibold rounded-xl transition-colors"
+                  >
+                    Close
                   </button>
                 </form>
               )}

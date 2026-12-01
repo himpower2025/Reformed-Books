@@ -20,12 +20,12 @@ export default function ArticlesPage() {
       <Header />
 
       {/* Hero Header */}
-      <section className="py-16 md:py-24 border-b border-border/50 bg-secondary/15 relative">
-        <div className="mx-auto max-w-[1200px] px-6 text-center">
+      <section className="py-12 sm:py-16 md:py-24 border-b border-border/50 bg-secondary/15 relative">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 text-center">
           <div className="flex items-center justify-center gap-2 mb-3">
             <span className="text-[11px] uppercase tracking-widest font-semibold text-accent">Knowledge & Life</span>
           </div>
-          <h1 className="font-serif text-4xl md:text-5xl font-extrabold tracking-tight text-foreground mb-4">
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-foreground mb-4">
             Articles & Insights
           </h1>
           <p className="text-sm md:text-base text-muted-foreground max-w-xl mx-auto font-serif">
@@ -35,9 +35,9 @@ export default function ArticlesPage() {
       </section>
 
       {/* Articles Grid */}
-      <section className="py-16 flex-grow">
-        <div className="mx-auto max-w-[1200px] px-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <section className="py-12 sm:py-16 flex-grow">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {articlesList.map((article, index) => (
               <motion.article
                 key={article.id}
@@ -103,9 +103,9 @@ export default function ArticlesPage() {
       {/* Article Detail Viewer Dialog */}
       <Dialog open={!!activeArticle} onOpenChange={(open) => !open && setActiveArticle(null)}>
         {activeArticle && (
-          <DialogContent className="sm:max-w-[700px] max-h-[85vh] overflow-y-auto bg-background border border-border rounded-xl shadow-2xl p-6 md:p-10">
-            <DialogHeader className="border-b border-border/50 pb-6 mb-6">
-              <div className="flex items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-accent mb-3">
+          <DialogContent className="w-[calc(100%-1.5rem)] sm:max-w-[700px] max-h-[88vh] overflow-y-auto bg-background border border-border rounded-xl shadow-2xl p-4 sm:p-6 md:p-10">
+            <DialogHeader className="border-b border-border/50 pb-5 sm:pb-6 mb-5 sm:mb-6">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[10px] uppercase tracking-widest font-bold text-accent mb-3">
                 <span>{activeArticle.category}</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-border" />
                 <span className="flex items-center gap-1 text-muted-foreground font-medium">
@@ -113,10 +113,10 @@ export default function ArticlesPage() {
                   {activeArticle.readTime}
                 </span>
               </div>
-              <DialogTitle className="font-serif text-2xl md:text-3xl font-bold text-foreground leading-tight text-left">
+              <DialogTitle className="font-serif text-xl sm:text-2xl md:text-3xl font-bold text-foreground leading-tight text-left">
                 {activeArticle.title}
               </DialogTitle>
-              <div className="flex items-center gap-4 text-xs text-muted-foreground mt-4 font-sans text-left">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs text-muted-foreground mt-4 font-sans text-left">
                 <div className="flex items-center gap-1.5">
                   <div className="h-5 w-5 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-[10px]">
                     {activeArticle.author.charAt(0)}
@@ -136,7 +136,7 @@ export default function ArticlesPage() {
               />
             </div>
 
-            <div className="font-serif text-sm md:text-base leading-relaxed text-muted-foreground space-y-6 text-justify">
+            <div className="font-serif text-[15px] md:text-base leading-relaxed text-muted-foreground space-y-6 text-left sm:text-justify">
               <p className="text-foreground font-semibold text-base md:text-lg border-l-4 border-accent pl-4 italic">
                 {activeArticle.excerpt}
               </p>
@@ -146,7 +146,7 @@ export default function ArticlesPage() {
             </div>
 
             <div className="mt-8 pt-6 border-t border-border/40 flex justify-end">
-              <Button onClick={() => setActiveArticle(null)} variant="secondary" className="text-xs uppercase font-semibold">
+              <Button onClick={() => setActiveArticle(null)} variant="secondary" className="w-full sm:w-auto min-h-[44px] text-xs uppercase font-semibold">
                 Close Article
               </Button>
             </div>

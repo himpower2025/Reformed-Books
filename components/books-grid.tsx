@@ -31,44 +31,46 @@ export function BooksGrid() {
   })
 
   return (
-    <section className="py-20 md:py-28 bg-gradient-to-b from-background via-secondary/20 to-background border-t border-border/40 relative overflow-hidden">
+    <section className="py-14 sm:py-20 md:py-28 bg-gradient-to-b from-background via-secondary/20 to-background border-t border-border/40 relative overflow-hidden">
       {/* Soft background accents */}
       <div className="absolute top-1/2 left-0 w-96 h-96 bg-accent/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-primary/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="mx-auto max-w-[1600px] px-6 md:px-12 lg:px-16 relative z-10">
+      <div className="mx-auto max-w-[1600px] px-4 sm:px-6 md:px-12 lg:px-16 relative z-10">
         {/* Section Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-12 gap-8">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-8 sm:mb-12 gap-6 lg:gap-8">
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <span className="text-xs uppercase tracking-widest font-extrabold text-accent bg-accent/10 px-3 py-1 rounded-full flex items-center gap-1.5">
+              <span className="text-[11px] sm:text-xs uppercase tracking-widest font-extrabold text-accent bg-accent/10 px-3 py-1 rounded-full flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-accent animate-spin" />
                 {libraryEyebrow}
               </span>
             </div>
-            <h2 className="font-serif text-4xl md:text-5xl font-black text-foreground tracking-tight">
+            <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-black text-foreground tracking-tight">
               {libraryHeading}
             </h2>
-            <p className="text-muted-foreground max-w-2xl text-base leading-relaxed mt-2 font-serif">
+            <p className="text-muted-foreground max-w-2xl text-sm sm:text-base leading-relaxed mt-2 font-serif">
               {libraryDescription}
             </p>
           </div>
 
           {/* Search & Category Filter Bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-            <div className="relative min-w-[260px]">
-              <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full lg:w-auto">
+            <div className="relative w-full sm:min-w-[280px] lg:w-80">
+              <Search className="absolute left-3.5 top-3.5 sm:top-3 h-4 w-4 text-muted-foreground" />
               <input
                 type="text"
                 placeholder="Search by title or author..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-border rounded-full text-xs font-serif text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                className="w-full pl-10 pr-10 py-2.5 bg-white border border-border rounded-full text-base sm:text-sm font-serif text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
               />
               {searchQuery && (
                 <button
+                  type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3.5 top-3 text-xs text-muted-foreground hover:text-foreground font-bold"
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-xs text-muted-foreground hover:text-foreground font-bold"
                 >
                   ✕
                 </button>
@@ -77,18 +79,19 @@ export function BooksGrid() {
           </div>
         </div>
 
-        {/* Category Tabs */}
-        <div className="flex flex-wrap items-center gap-2 mb-12 border-b border-border/60 pb-6">
-          <span className="text-xs uppercase tracking-wider font-extrabold text-muted-foreground mr-2 flex items-center gap-1">
+        {/* Category Tabs: horizontal swipe strip on mobile, wrapping pills on sm+ */}
+        <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible items-center gap-2 mb-8 sm:mb-12 border-b border-border/60 pb-4 sm:pb-6 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <span className="text-[11px] sm:text-xs uppercase tracking-wider font-extrabold text-muted-foreground mr-1 sm:mr-2 flex items-center gap-1 shrink-0">
             <Filter className="w-3.5 h-3.5" /> Category:
           </span>
           {categories.map((category) => (
             <button
               key={category}
+              type="button"
               onClick={() => setSelectedCategory(category)}
-              className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+              className={`shrink-0 px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all min-h-[38px] ${
                 selectedCategory === category
-                  ? 'bg-primary text-primary-foreground shadow-md scale-105'
+                  ? 'bg-primary text-primary-foreground shadow-md sm:scale-105'
                   : 'bg-white hover:bg-secondary text-foreground/80 border border-border/60'
               }`}
             >
@@ -105,7 +108,7 @@ export function BooksGrid() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -15 }}
             transition={{ duration: 0.35 }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-12 mb-16"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-10 mb-12 sm:mb-16"
           >
             {filteredBooks.length === 0 ? (
               <div className="col-span-full py-16 text-center bg-white rounded-2xl border border-border/50">
@@ -126,7 +129,7 @@ export function BooksGrid() {
                     <motion.div
                       whileHover={{ y: -12, scale: 1.02 }}
                       transition={{ type: "spring", stiffness: 450, damping: 14 }}
-                      className="group cursor-pointer flex flex-col bg-white rounded-2xl p-6 border border-border/60 hover:border-accent/50 shadow-md hover:shadow-2xl transition-all duration-300 h-full"
+                      className="group cursor-pointer flex flex-col bg-white rounded-2xl p-4 sm:p-6 border border-border/60 hover:border-accent/50 shadow-md hover:shadow-2xl transition-all duration-300 h-full"
                     >
                       {/* Book Cover */}
                       <div className="aspect-[3/4.2] w-full bg-gradient-to-br from-primary/10 via-accent/5 to-secondary rounded-xl mb-5 overflow-hidden relative shadow-lg border border-border/20">
@@ -194,16 +197,16 @@ export function BooksGrid() {
         </AnimatePresence>
 
         {/* View All Button */}
-        <div className="flex justify-center pt-8 border-t border-border/40">
-          <Link href="/books/all">
+        <div className="flex justify-center pt-6 sm:pt-8 border-t border-border/40">
+          <Link href="/books/all" className="w-full sm:w-auto">
             <motion.div
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
               transition={{ type: "spring", stiffness: 400, damping: 15 }}
-              className="inline-flex items-center gap-3 text-white font-serif text-base font-bold transition-all group px-8 py-4 bg-primary hover:bg-primary/90 rounded-full shadow-md hover:shadow-xl border border-primary/30 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 sm:gap-3 text-white font-serif text-sm sm:text-base font-bold transition-all group px-5 sm:px-8 py-3.5 sm:py-4 bg-primary hover:bg-primary/90 rounded-full shadow-md hover:shadow-xl border border-primary/30 cursor-pointer text-center"
             >
               <span>Explore Complete Catalog ({booksList.length} Volumes)</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </motion.div>
           </Link>
         </div>
