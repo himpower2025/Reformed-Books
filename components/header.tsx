@@ -48,14 +48,7 @@ export function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [userEmail, setUserEmail] = useState('')
   const [userName, setUserName] = useState('')
-  const [userRole, setUserRole] = useState('')
   const [isAdminOpen, setIsAdminOpen] = useState(false)
-
-  const isAdmin = isLoggedIn && (
-    userRole === 'admin' ||
-    userEmail.toLowerCase().endsWith('@reformedbooks.com') ||
-    userEmail.toLowerCase().includes('admin')
-  )
   
   // Login/Signup UI states
   const [email, setEmail] = useState('')
@@ -96,7 +89,6 @@ export function Header() {
           setIsLoggedIn(true)
           setUserEmail(parsed.email || '')
           setUserName(parsed.name || parsed.username || '')
-          setUserRole(parsed.role || '')
         }
       } catch (e) {
         localStorage.removeItem('reformed_user')
@@ -152,7 +144,6 @@ export function Header() {
     setIsLoggedIn(false)
     setUserEmail('')
     setUserName('')
-    setUserRole('')
   }
 
   return (
@@ -265,19 +256,6 @@ export function Header() {
               </span>
             )}
 
-            {isAdmin && (
-              <Link href="/admin">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-xs uppercase tracking-wider text-amber-900 bg-amber-50/80 border-amber-300 hover:bg-amber-100 font-bold flex items-center gap-1.5 px-3 py-1.5 h-auto transition-all shadow-sm shrink-0 mr-1"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5 text-amber-600" />
-                  <span>Admin Panel</span>
-                </Button>
-              </Link>
-            )}
-
             {isLoggedIn ? (
               <Button
                 variant="ghost"
@@ -340,30 +318,17 @@ export function Header() {
                     </div>
                   )}
 
-                  {isAdmin ? (
-                    <div className="pb-4 border-b border-border/60">
-                      <Link href="/admin" onClick={() => setIsOpen(false)}>
-                        <Button
-                          className="w-full text-xs font-serif bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center gap-2 py-2"
-                        >
-                          <ShieldCheck className="w-4 h-4 text-amber-400" />
-                          <span>Publisher Admin Panel</span>
-                        </Button>
-                      </Link>
-                    </div>
-                  ) : (
-                    <div className="pb-4 border-b border-border/60">
-                      <Link href="/admin" onClick={() => setIsOpen(false)}>
-                        <Button
-                          variant="outline"
-                          className="w-full text-xs font-serif text-slate-700 hover:text-slate-900 border-slate-300 flex items-center justify-center gap-2 py-2"
-                        >
-                          <ShieldCheck className="w-4 h-4 text-slate-500" />
-                          <span>Admin Portal Login</span>
-                        </Button>
-                      </Link>
-                    </div>
-                  )}
+                  <div className="pb-4 border-b border-border/60">
+                    <Link href="/admin" onClick={() => setIsOpen(false)}>
+                      <Button
+                        variant="outline"
+                        className="w-full text-xs font-serif text-slate-700 hover:text-slate-900 border-slate-300 flex items-center justify-center gap-2 py-2"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-slate-500" />
+                        <span>Admin Portal Login</span>
+                      </Button>
+                    </Link>
+                  </div>
 
                   <div>
                     <h3 className="font-serif font-bold mb-2 text-foreground uppercase tracking-wide text-sm">Books</h3>

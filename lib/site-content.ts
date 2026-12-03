@@ -465,12 +465,45 @@ export async function fetchSiteContent(): Promise<SiteContent> {
   return local
 }
 
-export async function saveSiteContent(content: SiteContent): Promise<{ savedToServer: boolean; content: SiteContent }> {
+export async function saveSiteContent(
+  content: SiteContent
+): Promise<{ savedToServer: boolean; unauthorized?: boolean; content: SiteContent }> {
   const stamped: SiteContent = {
     ...content,
     updatedAt: new Date().toISOString()
   }
+
+  let authHeaders: Record<string, string> = {}
   if (typeof window !== 'undefined') {
+    const { getAdminAuthHeaders, notifyAdminUnauthorized } = await import('@/lib/admin-auth-client')
+    authHeaders = getAdminAuthHeaders()
+
+    try {
+      const res = await fetch('/api/site-content', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders
+        },
+        body: JSON.stringify(stamped)
+      })
+      if (res.status === 401) {
+        notifyAdminUnauthorized()
+        return { savedToServer: false, unauthorized: true, content: stamped }
+      }
+      if (res.ok) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(stamped))
+        } catch (err) {
+          console.error('Failed to save site content to localStorage:', err)
+        }
+        window.dispatchEvent(new CustomEvent(SITE_CONTENT_EVENT, { detail: stamped }))
+        return { savedToServer: true, content: stamped }
+      }
+    } catch {
+      // Graceful local-only fallback below
+    }
+
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(stamped))
     } catch (err) {
@@ -479,21 +512,7 @@ export async function saveSiteContent(content: SiteContent): Promise<{ savedToSe
     window.dispatchEvent(new CustomEvent(SITE_CONTENT_EVENT, { detail: stamped }))
   }
 
-  let savedToServer = false
-  try {
-    const res = await fetch('/api/site-content', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(stamped)
-    })
-    if (res.ok) {
-      savedToServer = true
-    }
-  } catch {
-    // Graceful local-only save if static host
-  }
-
-  return { savedToServer, content: stamped }
+  return { savedToServer: false, content: stamped }
 }
 
 // Helper to compress an uploaded image into a compact Data URL for reliable persistence

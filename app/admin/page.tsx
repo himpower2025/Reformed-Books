@@ -37,13 +37,17 @@ import {
 import {
   OrderRecord,
   BankConfig,
-  getStoredOrders,
   updateOrderStatus,
   getStoredBankConfig,
   saveBankConfig,
   fetchAdminStore,
   DEFAULT_BANK_CONFIG
 } from '@/lib/admin-data'
+import {
+  getAdminAuthHeaders,
+  onAdminUnauthorized,
+  setAdminSessionToken
+} from '@/lib/admin-auth-client'
 import { SiteContent, compressImageFile, formatNPR } from '@/lib/site-content'
 import { useSiteContent } from '@/hooks/use-site-content'
 import {
@@ -74,11 +78,15 @@ const inputCls =
 const labelCls = 'block text-sm font-medium text-slate-800 mb-1.5'
 
 export default function AdminPage() {
-  // Authentication State
+  // Authentication State (session token held strictly in memory)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [authStatusLoaded, setAuthStatusLoaded] = useState(false)
+  const [needsSetup, setNeedsSetup] = useState(false)
+  const [isAuthSubmitting, setIsAuthSubmitting] = useState(false)
   const [adminId, setAdminId] = useState('')
   const [loginInputId, setLoginInputId] = useState('')
   const [loginInputPassword, setLoginInputPassword] = useState('')
+  const [confirmSetupPassword, setConfirmSetupPassword] = useState('')
   const [loginError, setLoginError] = useState('')
 
   // Active Navigation Tab
@@ -113,28 +121,51 @@ export default function AdminPage() {
   const [popupDate, setPopupDate] = useState('Aug 2 (Sun) – Aug 4 (Tue), 2026')
   const [popupVenue, setPopupVenue] = useState('Happy Tree Cafe')
 
-  // Load auth, orders, bank settings, and popup settings
+  // Load server auth status, bank settings, and popup settings
   useEffect(() => {
-    const storedUser = localStorage.getItem('reformed_user')
-    if (storedUser) {
-      try {
-        const user = JSON.parse(storedUser)
-        if (user.role === 'admin') {
-          setIsAuthenticated(true)
-          setAdminId(user.username || user.name || 'Admin')
-        }
-      } catch (e) {
-        console.error(e)
-      }
-    }
+    let active = true
 
-    setOrders(getStoredOrders())
+    onAdminUnauthorized(() => {
+      setAdminSessionToken(null)
+      setIsAuthenticated(false)
+      setAdminId('')
+      setOrders([])
+      setLoginInputPassword('')
+      setConfirmSetupPassword('')
+      setLoginError('Your administrator session expired. Please sign in again.')
+    })
+
     setBankConfig(getStoredBankConfig())
 
-    fetchAdminStore().then(({ orders: syncedOrders, bankConfig: syncedBank }) => {
-      setOrders(syncedOrders)
-      setBankConfig(syncedBank)
+    fetch('/api/admin-auth', {
+      cache: 'no-store',
+      headers: { ...getAdminAuthHeaders() }
     })
+      .then((res) => res.json())
+      .then((status) => {
+        if (!active) return
+        setNeedsSetup(Boolean(status.needsSetup))
+        if (status.authenticated && status.email) {
+          setIsAuthenticated(true)
+          setAdminId(status.email)
+          fetchAdminStore().then(({ orders: syncedOrders, bankConfig: syncedBank }) => {
+            if (!active) return
+            setOrders(syncedOrders)
+            setBankConfig(syncedBank)
+          })
+        } else {
+          fetchAdminStore().then(({ bankConfig: syncedBank }) => {
+            if (!active) return
+            setBankConfig(syncedBank)
+          })
+        }
+      })
+      .catch(() => {
+        // Leave login screen visible on network errors
+      })
+      .finally(() => {
+        if (active) setAuthStatusLoaded(true)
+      })
 
     try {
       const storedPopup = localStorage.getItem('reformed_books_popup_config')
@@ -151,37 +182,93 @@ export default function AdminPage() {
     } catch (e) {
       console.error(e)
     }
+
+    return () => {
+      active = false
+      onAdminUnauthorized(null)
+    }
   }, [])
 
-  // Handle Sign In
-  const handleManualLogin = (e: React.FormEvent) => {
+  // Handle First-Time Password Setup or Sign In
+  const handleManualLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!loginInputId.trim()) {
-      setLoginError('Please enter your administrator ID.')
+    const normalizedEmail = loginInputId.trim()
+    if (!normalizedEmail) {
+      setLoginError('Please enter your administrator email address.')
       return
     }
-    if (!loginInputPassword.trim()) {
+    if (!loginInputPassword) {
       setLoginError('Please enter your password.')
       return
     }
-    const adminUser = {
-      username: loginInputId.trim(),
-      name: loginInputId.trim(),
-      role: 'admin'
+
+    if (needsSetup) {
+      if (loginInputPassword.length < 8) {
+        setLoginError('Password must be at least 8 characters long.')
+        return
+      }
+      if (loginInputPassword !== confirmSetupPassword) {
+        setLoginError('Passwords do not match. Please confirm your password.')
+        return
+      }
     }
-    localStorage.setItem('reformed_user', JSON.stringify(adminUser))
-    setIsAuthenticated(true)
-    setAdminId(adminUser.username)
+
+    setIsAuthSubmitting(true)
     setLoginError('')
+
+    try {
+      const res = await fetch('/api/admin-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: needsSetup ? 'setup' : 'login',
+          email: normalizedEmail,
+          password: loginInputPassword
+        })
+      })
+      const data = await res.json().catch(() => ({}))
+
+      if (!res.ok || !data.ok || !data.token) {
+        if (data.needsSetup) {
+          setNeedsSetup(true)
+        } else if (data.code === 'ALREADY_CLAIMED') {
+          setNeedsSetup(false)
+        }
+        setLoginError(data.error || 'Sign in failed. Please check your credentials.')
+        return
+      }
+
+      setAdminSessionToken(data.token)
+      setNeedsSetup(false)
+      setIsAuthenticated(true)
+      setAdminId(data.email || normalizedEmail.toLowerCase())
+      setLoginInputPassword('')
+      setConfirmSetupPassword('')
+      setLoginError('')
+
+      const synced = await fetchAdminStore()
+      setOrders(synced.orders)
+      setBankConfig(synced.bankConfig)
+    } catch {
+      setLoginError('Unable to reach the authentication server. Please try again.')
+    } finally {
+      setIsAuthSubmitting(false)
+    }
   }
 
   // Handle Sign Out
   const handleLogout = () => {
-    localStorage.removeItem('reformed_user')
+    setAdminSessionToken(null)
     setIsAuthenticated(false)
     setAdminId('')
+    setOrders([])
     setLoginInputId('')
     setLoginInputPassword('')
+    setConfirmSetupPassword('')
+    setLoginError('')
+    try {
+      localStorage.removeItem('reformed_books_orders')
+    } catch {}
   }
 
   // Flash a success banner
@@ -197,7 +284,9 @@ export default function AdminPage() {
     setSaveErrorMessage('')
     try {
       const result = await updateContent(next)
-      if (result.savedToServer) {
+      if (result.unauthorized) {
+        setSaveErrorMessage('Your administrator session expired. Please sign in again.')
+      } else if (result.savedToServer) {
         triggerSuccess(successMsg)
       } else {
         triggerSuccess(`${successMsg} (Saved in this browser)`)
@@ -211,9 +300,14 @@ export default function AdminPage() {
 
   // Order Actions
   const handleVerifyPayment = (orderId: string) => {
-    const updated = updateOrderStatus(orderId, 'PAYMENT_CONFIRMED', {
-      adminNotes: `Payment verified by ${adminId || 'Admin'} on ${new Date().toLocaleDateString()}.`
-    })
+    const updated = updateOrderStatus(
+      orderId,
+      'PAYMENT_CONFIRMED',
+      {
+        adminNotes: `Payment verified by ${adminId || 'Admin'} on ${new Date().toLocaleDateString()}.`
+      },
+      orders
+    )
     setOrders(updated)
     triggerSuccess(`Order ${orderId} payment verified.`)
   }
@@ -225,31 +319,49 @@ export default function AdminPage() {
 
   const handleConfirmShipping = () => {
     if (!trackingModalOrder) return
-    const updated = updateOrderStatus(trackingModalOrder.id, 'FULFILLED', {
-      trackingNumber: inputTrackingNumber,
-      adminNotes: `Dispatched with courier tracking ${inputTrackingNumber}.`
-    })
+    const updated = updateOrderStatus(
+      trackingModalOrder.id,
+      'FULFILLED',
+      {
+        trackingNumber: inputTrackingNumber,
+        adminNotes: `Dispatched with courier tracking ${inputTrackingNumber}.`
+      },
+      orders
+    )
     setOrders(updated)
     setTrackingModalOrder(null)
     triggerSuccess(`Order ${trackingModalOrder.id} marked as shipped.`)
   }
 
   const handleFulfillEbook = (order: OrderRecord) => {
-    const updated = updateOrderStatus(order.id, 'FULFILLED', {
-      adminNotes: `E-Book download link delivered to ${order.buyerEmail} on ${new Date().toLocaleDateString()}.`
-    })
+    const updated = updateOrderStatus(
+      order.id,
+      'FULFILLED',
+      {
+        adminNotes: `E-Book download link delivered to ${order.buyerEmail} on ${new Date().toLocaleDateString()}.`
+      },
+      orders
+    )
     setOrders(updated)
     setEmailModalOrder(null)
     triggerSuccess(`E-Book link sent for order ${order.id}.`)
   }
 
   // Save Bank Details
-  const handleSaveBankConfig = (e: React.FormEvent) => {
+  const handleSaveBankConfig = async (e: React.FormEvent) => {
     e.preventDefault()
-    saveBankConfig(bankConfig)
+    const result = await saveBankConfig(bankConfig)
+    if (result.unauthorized) {
+      setSaveErrorMessage('Your administrator session expired. Please sign in again.')
+      return
+    }
     setBankSavedMessage(true)
     setTimeout(() => setBankSavedMessage(false), 3500)
-    triggerSuccess('Payment & QR settings updated.')
+    triggerSuccess(
+      result.savedToServer
+        ? 'Payment & QR settings updated.'
+        : 'Payment & QR settings saved in this browser.'
+    )
   }
 
   const handleQrFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -418,7 +530,7 @@ export default function AdminPage() {
   ]
 
   // ==========================================
-  // VIEW: CLEAN LOGIN SCREEN
+  // VIEW: CLEAN LOGIN / FIRST-TIME SETUP SCREEN
   // ==========================================
   if (!isAuthenticated) {
     return (
@@ -426,56 +538,106 @@ export default function AdminPage() {
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 space-y-6"
+          className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6"
         >
           <div className="text-center space-y-2">
             <div className="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center mx-auto mb-3">
               <ShieldCheck className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">Admin Login</h1>
-            <p className="text-sm text-slate-600">
-              Sign in to manage orders, bank QR details, books, and articles for Reformed Books House.
+            <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">
+              {!authStatusLoaded
+                ? 'Admin Portal'
+                : needsSetup
+                ? 'Admin First-Time Setup'
+                : 'Admin Login'}
+            </h1>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              {!authStatusLoaded
+                ? 'Checking administrator sign-in status...'
+                : needsSetup
+                ? 'Sign in with the authorized administrator email and set your permanent password. This password will be saved for all future logins.'
+                : 'Sign in with your authorized administrator email and password to manage Reformed Books House.'}
             </p>
           </div>
 
-          {loginError && (
-            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-sm flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
-              <span>{loginError}</span>
+          {!authStatusLoaded ? (
+            <div className="py-6 flex justify-center">
+              <div className="w-6 h-6 border-2 border-slate-300 border-t-slate-900 rounded-full animate-spin" />
             </div>
+          ) : (
+            <>
+              {loginError && (
+                <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-sm flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+                  <span>{loginError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleManualLogin} className="space-y-4">
+                <div>
+                  <label htmlFor="admin-email-input" className={labelCls}>
+                    Administrator Email
+                  </label>
+                  <input
+                    id="admin-email-input"
+                    type="email"
+                    autoComplete="username"
+                    placeholder="Enter administrator email"
+                    value={loginInputId}
+                    onChange={(e) => setLoginInputId(e.target.value)}
+                    className={inputCls}
+                    disabled={isAuthSubmitting}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="admin-password-input" className={labelCls}>
+                    {needsSetup ? 'Create Password' : 'Password'}
+                  </label>
+                  <input
+                    id="admin-password-input"
+                    type="password"
+                    autoComplete={needsSetup ? 'new-password' : 'current-password'}
+                    placeholder={needsSetup ? 'Minimum 8 characters' : '••••••••'}
+                    value={loginInputPassword}
+                    onChange={(e) => setLoginInputPassword(e.target.value)}
+                    className={inputCls}
+                    disabled={isAuthSubmitting}
+                  />
+                </div>
+
+                {needsSetup && (
+                  <div>
+                    <label htmlFor="admin-password-confirm" className={labelCls}>
+                      Confirm Password
+                    </label>
+                    <input
+                      id="admin-password-confirm"
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="Re-enter your password"
+                      value={confirmSetupPassword}
+                      onChange={(e) => setConfirmSetupPassword(e.target.value)}
+                      className={inputCls}
+                      disabled={isAuthSubmitting}
+                    />
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isAuthSubmitting}
+                  className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white font-medium text-sm rounded-lg transition-colors"
+                >
+                  {isAuthSubmitting
+                    ? 'Please wait...'
+                    : needsSetup
+                    ? 'Save Password & Sign In'
+                    : 'Sign In'}
+                </button>
+              </form>
+            </>
           )}
-
-          <form onSubmit={handleManualLogin} className="space-y-4">
-            <div>
-              <label className={labelCls}>Administrator ID</label>
-              <input
-                type="text"
-                autoComplete="username"
-                placeholder="Enter your administrator ID"
-                value={loginInputId}
-                onChange={(e) => setLoginInputId(e.target.value)}
-                className={inputCls}
-              />
-            </div>
-
-            <div>
-              <label className={labelCls}>Password</label>
-              <input
-                type="password"
-                placeholder="••••••••"
-                value={loginInputPassword}
-                onChange={(e) => setLoginInputPassword(e.target.value)}
-                className={inputCls}
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm rounded-lg transition-colors"
-            >
-              Sign In
-            </button>
-          </form>
 
           <div className="pt-4 text-center border-t border-slate-100">
             <Link

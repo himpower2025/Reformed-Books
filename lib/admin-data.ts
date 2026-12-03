@@ -1,5 +1,7 @@
+import { getAdminAuthHeaders, notifyAdminUnauthorized } from '@/lib/admin-auth-client'
+
 // Reformed Books House - Central Admin & Order Management State
-// Designed for reliable persistent local storage and intuitive administrator operations.
+// Designed for reliable persistent storage and intuitive administrator operations.
 
 export interface OrderRecord {
   id: string
@@ -65,7 +67,6 @@ export function getStoredOrders(): OrderRecord[] {
   try {
     const raw = localStorage.getItem(ORDERS_STORAGE_KEY)
     if (!raw) {
-      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(INITIAL_SAMPLE_ORDERS))
       return INITIAL_SAMPLE_ORDERS
     }
     const parsed = JSON.parse(raw)
@@ -89,20 +90,26 @@ export function saveOrders(orders: OrderRecord[]): void {
     localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders))
     fetch('/api/admin-store', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAdminAuthHeaders()
+      },
       body: JSON.stringify({ action: 'saveOrders', orders })
-    }).catch(() => {})
+    })
+      .then((res) => {
+        if (res.status === 401) {
+          notifyAdminUnauthorized()
+        }
+      })
+      .catch(() => {})
   } catch (e) {
     console.error("Failed to save orders:", e)
   }
 }
 
 export function addOrder(newOrder: OrderRecord): void {
-  const current = getStoredOrders()
-  const updated = [newOrder, ...current]
   if (typeof window !== 'undefined') {
     try {
-      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(updated))
       fetch('/api/admin-store', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -115,11 +122,12 @@ export function addOrder(newOrder: OrderRecord): void {
 }
 
 export function updateOrderStatus(
-  orderId: string, 
-  status: OrderRecord['status'], 
-  extra?: { trackingNumber?: string; adminNotes?: string }
+  orderId: string,
+  status: OrderRecord['status'],
+  extra?: { trackingNumber?: string; adminNotes?: string },
+  currentOrders?: OrderRecord[]
 ): OrderRecord[] {
-  const current = getStoredOrders()
+  const current = currentOrders ?? getStoredOrders()
   const updated = current.map(order => {
     if (order.id === orderId) {
       return {
@@ -136,8 +144,8 @@ export function updateOrderStatus(
   return updated
 }
 
-export function deleteOrder(orderId: string): OrderRecord[] {
-  const current = getStoredOrders()
+export function deleteOrder(orderId: string, currentOrders?: OrderRecord[]): OrderRecord[] {
+  const current = currentOrders ?? getStoredOrders()
   const updated = current.filter(o => o.id !== orderId)
   saveOrders(updated)
   return updated
@@ -157,40 +165,60 @@ export function getStoredBankConfig(): BankConfig {
   }
 }
 
-export function saveBankConfig(config: BankConfig): void {
-  if (typeof window === 'undefined') return
+export async function saveBankConfig(config: BankConfig): Promise<{ savedToServer: boolean; unauthorized?: boolean }> {
+  if (typeof window === 'undefined') return { savedToServer: false }
   try {
     localStorage.setItem(BANK_STORAGE_KEY, JSON.stringify(config))
     window.dispatchEvent(new CustomEvent(ADMIN_BANK_EVENT, { detail: config }))
-    fetch('/api/admin-store', {
+    const res = await fetch('/api/admin-store', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAdminAuthHeaders()
+      },
       body: JSON.stringify({ action: 'saveBankConfig', bankConfig: config })
-    }).catch(() => {})
+    })
+    if (res.status === 401) {
+      notifyAdminUnauthorized()
+      return { savedToServer: false, unauthorized: true }
+    }
+    return { savedToServer: res.ok }
   } catch (e) {
     console.error("Failed to save bank config:", e)
+    return { savedToServer: false }
   }
 }
 
-export async function fetchAdminStore(): Promise<{ orders: OrderRecord[]; bankConfig: BankConfig }> {
-  const localOrders = getStoredOrders()
+export async function fetchAdminStore(): Promise<{
+  orders: OrderRecord[]
+  bankConfig: BankConfig
+  authenticated?: boolean
+}> {
   const localBank = getStoredBankConfig()
   if (typeof window === 'undefined') {
-    return { orders: localOrders, bankConfig: localBank }
+    return { orders: [], bankConfig: localBank, authenticated: false }
   }
   try {
-    const res = await fetch('/api/admin-store', { cache: 'no-store' })
+    const res = await fetch('/api/admin-store', {
+      cache: 'no-store',
+      headers: { ...getAdminAuthHeaders() }
+    })
     if (res.ok) {
       const data = await res.json()
-      const rawOrders = Array.isArray(data.orders) ? data.orders : localOrders
-      const orders = stripFakeSampleOrders(rawOrders)
+      const authenticated = Boolean(data.authenticated)
       const bankConfig = data.bankConfig ? { ...DEFAULT_BANK_CONFIG, ...data.bankConfig } : localBank
-      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders))
       localStorage.setItem(BANK_STORAGE_KEY, JSON.stringify(bankConfig))
-      return { orders, bankConfig }
+      if (authenticated) {
+        const rawOrders = Array.isArray(data.orders) ? data.orders : []
+        const orders = stripFakeSampleOrders(rawOrders)
+        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders))
+        return { orders, bankConfig, authenticated: true }
+      }
+      localStorage.removeItem(ORDERS_STORAGE_KEY)
+      return { orders: [], bankConfig, authenticated: false }
     }
   } catch {
     // Fallback to localStorage
   }
-  return { orders: localOrders, bankConfig: localBank }
+  return { orders: [], bankConfig: localBank, authenticated: false }
 }
