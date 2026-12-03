@@ -205,9 +205,8 @@ export async function claimInitialAdminPassword(
     createdAt: new Date().toISOString()
   }
 
-  await fs.mkdir(DATA_DIR, { recursive: true })
-
   try {
+    await fs.mkdir(DATA_DIR, { recursive: true })
     await fs.writeFile(AUTH_FILE, JSON.stringify(record, null, 2), {
       encoding: 'utf-8',
       flag: 'wx'
@@ -220,6 +219,15 @@ export async function claimInitialAdminPassword(
         status: 409,
         code: 'ALREADY_CLAIMED',
         error: 'Administrator password has already been set. Please sign in.'
+      }
+    }
+    if (code === 'EROFS' || code === 'EACCES' || code === 'EPERM') {
+      return {
+        ok: false,
+        status: 503,
+        code: 'STORAGE_READONLY',
+        error:
+          'Server disk storage is read-only in this environment. Please configure ADMIN_PASSCODE in environment secrets.'
       }
     }
     throw err

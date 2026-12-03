@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'standalone',
+  allowedDevOrigins: [
+    'localhost',
+    '127.0.0.1',
+    '*.asia-east1.run.app',
+    '*.run.app',
+  ],
   typescript: {
     ignoreBuildErrors: true,
   },

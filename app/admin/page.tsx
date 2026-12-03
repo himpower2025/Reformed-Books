@@ -141,7 +141,12 @@ export default function AdminPage() {
       cache: 'no-store',
       headers: { ...getAdminAuthHeaders() }
     })
-      .then((res) => res.json())
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`)
+        }
+        return res.json()
+      })
       .then((status) => {
         if (!active) return
         setNeedsSetup(Boolean(status.needsSetup))
@@ -161,7 +166,9 @@ export default function AdminPage() {
         }
       })
       .catch(() => {
-        // Leave login screen visible on network errors
+        if (active) {
+          setLoginError('Unable to verify server authentication status. Please check your connection or refresh.')
+        }
       })
       .finally(() => {
         if (active) setAuthStatusLoaded(true)

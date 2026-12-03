@@ -566,10 +566,17 @@ export function Header() {
               </form>
             )}
 
-            {/* Note description reminding persistence */}
-            <p className="text-[10px] text-center text-muted-foreground mt-8 bg-slate-50 border border-slate-100 p-2.5 rounded-sm select-none">
-              ℹ️ Your credentials persist inside safety-scoped browser localStorage. Fast, databaseless, and fully operational!
-            </p>
+            {/* Admin Portal Shortcut */}
+            <div className="mt-6 pt-4 border-t border-border/60 text-center">
+              <Link
+                href="/admin"
+                onClick={() => setIsAuthOpen(false)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-accent transition-colors underline"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Publisher Admin? Sign in at Admin Portal</span>
+              </Link>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
